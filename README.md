@@ -268,10 +268,13 @@ should read `OK`.
 backup before applying any of the above.
 
 `supabase/anonymize_faculty.sql` replaces real faculty names, titles and photos
-with made-up ones ("Faculty Member 01", …). Faculty may not be shown by real
-name or photo without their consent. Logins are unchanged; the file explains
-what it touches. Take a backup first, and afterwards delete the photo files it
-lists from Storage.
+with made-up American names and stock photos ("Margaret Ellis", "Richard
+Dalton", …), and renames the earlier "Faculty Member 01" placeholders the same
+way. Faculty may not be shown by real name or photo without their consent. The
+photos are free Unsplash portraits in `public/faculty/`, with each
+photographer and source credited beside its name in the script. Logins are
+unchanged; the file explains what it touches. Deploy the photos and take a
+backup first, and afterwards delete the photo files it lists from Storage.
 
 ### Known limitation
 
