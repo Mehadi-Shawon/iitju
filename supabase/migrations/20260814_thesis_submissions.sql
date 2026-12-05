@@ -3,7 +3,7 @@
 -- 2026-08-14
 --
 -- Adds the student → faculty submission flow to an EXISTING FacultyTrack
--- database (profiles, staff_status, activity_log, schedule_requests,
+-- database (profiles, faculty_status, activity_log, schedule_requests,
 -- notifications must already exist).
 --
 -- Every statement is idempotent, so running this file twice is harmless.
@@ -24,7 +24,7 @@
 CREATE TABLE IF NOT EXISTS public.thesis_submissions (
   id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   student_id   UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-  staff_id     UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  faculty_id     UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   title        TEXT NOT NULL,
   doc_type     TEXT NOT NULL DEFAULT 'thesis'
                CHECK (doc_type IN ('thesis','project')),
@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS public.thesis_submissions (
 );
 
 CREATE INDEX IF NOT EXISTS thesis_submissions_student_idx ON public.thesis_submissions(student_id);
-CREATE INDEX IF NOT EXISTS thesis_submissions_staff_idx   ON public.thesis_submissions(staff_id);
+CREATE INDEX IF NOT EXISTS thesis_submissions_faculty_idx   ON public.thesis_submissions(faculty_id);
 CREATE INDEX IF NOT EXISTS thesis_submissions_parent_idx  ON public.thesis_submissions(parent_id);
 -- The storage policies below look a row up by file_path on every download
 CREATE INDEX IF NOT EXISTS thesis_submissions_file_idx    ON public.thesis_submissions(file_path);
@@ -62,7 +62,7 @@ CREATE POLICY "submissions_select" ON public.thesis_submissions
   FOR SELECT TO authenticated
   USING (
     student_id = auth.uid()
-    OR staff_id = auth.uid()
+    OR faculty_id = auth.uid()
     OR (SELECT role FROM public.profiles WHERE id = auth.uid()) = 'admin'
   );
 
@@ -71,7 +71,7 @@ CREATE POLICY "submissions_select" ON public.thesis_submissions
 -- An INSERT policy authorises the ROW, so it must also pin the row's CONTENTS.
 -- Without the clauses below a student could POST a row that is already
 -- status='approved', or name THEMSELVES as the reviewer in
--- staff_id and then satisfy submissions_update to grade their own work.
+-- faculty_id and then satisfy submissions_update to grade their own work.
 DROP POLICY IF EXISTS "submissions_insert" ON public.thesis_submissions;
 CREATE POLICY "submissions_insert" ON public.thesis_submissions
   FOR INSERT TO authenticated
@@ -80,8 +80,8 @@ CREATE POLICY "submissions_insert" ON public.thesis_submissions
     AND (SELECT role FROM public.profiles WHERE id = auth.uid()) = 'student'
 
     -- The reviewer must be a real faculty member, and never the submitter.
-    AND staff_id <> auth.uid()
-    AND (SELECT role FROM public.profiles WHERE id = staff_id) = 'staff'
+    AND faculty_id <> auth.uid()
+    AND (SELECT role FROM public.profiles WHERE id = faculty_id) = 'faculty'
 
     -- A new submission always starts unreviewed. Every review-outcome column
     -- belongs to the reviewer, not the submitter.
@@ -103,7 +103,7 @@ CREATE POLICY "submissions_insert" ON public.thesis_submissions
   );
 
 -- Only the assigned faculty member (or an admin) may review. The caller's role
--- is checked explicitly as well as staff_id, so the rule holds even if someone
+-- is checked explicitly as well as faculty_id, so the rule holds even if someone
 -- is later moved between roles.
 DROP POLICY IF EXISTS "submissions_update" ON public.thesis_submissions;
 CREATE POLICY "submissions_update" ON public.thesis_submissions
@@ -111,15 +111,15 @@ CREATE POLICY "submissions_update" ON public.thesis_submissions
   USING (
     (SELECT role FROM public.profiles WHERE id = auth.uid()) = 'admin'
     OR (
-      staff_id = auth.uid()
-      AND (SELECT role FROM public.profiles WHERE id = auth.uid()) = 'staff'
+      faculty_id = auth.uid()
+      AND (SELECT role FROM public.profiles WHERE id = auth.uid()) = 'faculty'
     )
   )
   WITH CHECK (
     (SELECT role FROM public.profiles WHERE id = auth.uid()) = 'admin'
     OR (
-      staff_id = auth.uid()
-      AND (SELECT role FROM public.profiles WHERE id = auth.uid()) = 'staff'
+      faculty_id = auth.uid()
+      AND (SELECT role FROM public.profiles WHERE id = auth.uid()) = 'faculty'
     )
   );
 
@@ -149,7 +149,7 @@ RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
   IF NEW.id         IS DISTINCT FROM OLD.id
      OR NEW.student_id IS DISTINCT FROM OLD.student_id
-     OR NEW.staff_id   IS DISTINCT FROM OLD.staff_id
+     OR NEW.faculty_id   IS DISTINCT FROM OLD.faculty_id
      OR NEW.file_path  IS DISTINCT FROM OLD.file_path
      OR NEW.file_name  IS DISTINCT FROM OLD.file_name
      OR NEW.file_size  IS DISTINCT FROM OLD.file_size
@@ -190,7 +190,7 @@ ALTER TABLE public.notifications
 -- submission titles into a table readable by every authenticated user would
 -- leak one student's work to another.
 --
--- That change was dropped: useStaffList() in src/hooks/useData.js subscribes to
+-- That change was dropped: useFacultyList() in src/hooks/useData.js subscribes to
 -- activity_log INSERT events as the live-update fallback for the faculty
 -- directory, and Supabase Realtime applies RLS per subscriber. Narrowing the
 -- policy would stop students receiving those events and break live dashboard
@@ -281,7 +281,7 @@ CREATE POLICY "submission_files_select" ON storage.objects
       OR EXISTS (
         SELECT 1 FROM public.thesis_submissions s
         WHERE s.file_path = storage.objects.name
-          AND s.staff_id = auth.uid()
+          AND s.faculty_id = auth.uid()
       )
       OR (SELECT role FROM public.profiles WHERE id = auth.uid()) = 'admin'
     )

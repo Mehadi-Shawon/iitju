@@ -13,7 +13,7 @@
 -- app in public/faculty/. Each one's photographer and source page are noted
 -- beside its name in step 1.
 --
--- What changes, for faculty accounts only (role = 'staff'):
+-- What changes, for faculty accounts only (role = 'faculty'):
 --   * profiles: the made-up name and its photo; title cleared
 --   * the login account's metadata (auth.users), where the sign-up form kept
 --     its own copy of the name and title
@@ -117,7 +117,7 @@ WITH faculty AS (
               THEN l.n END AS kept
     FROM public.profiles p
     LEFT JOIN faculty_names l ON l.full_name = p.full_name
-   WHERE p.role = 'staff'
+   WHERE p.role = 'faculty'
 ),
 waiting AS (
   SELECT id, old_name, ROW_NUMBER() OVER (ORDER BY created_at, id) AS k
@@ -207,5 +207,5 @@ SELECT p.full_name  AS faculty,
                   WHERE o.bucket_id = 'avatars' AND o.name LIKE p.id::text || '.%'),
                 '—') AS delete_in_storage
   FROM public.profiles p
- WHERE p.role = 'staff'
+ WHERE p.role = 'faculty'
  ORDER BY p.created_at, p.id;

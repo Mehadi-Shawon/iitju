@@ -21,7 +21,7 @@ export const anonClient = createClient(
   supabaseAnonKey || 'placeholder',
   {
     auth: {
-      storageKey: 'stafftrack-user-ops',
+      storageKey: 'facultytrack-user-ops',
       persistSession: false,
       autoRefreshToken: false,
     },
@@ -38,7 +38,7 @@ export const anonClient = createClient(
     id          UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
     full_name   TEXT NOT NULL,
     email       TEXT NOT NULL,
-    role        TEXT NOT NULL CHECK (role IN ('admin','staff','student')),
+    role        TEXT NOT NULL CHECK (role IN ('admin','faculty','student')),
     honorific   TEXT,
     department  TEXT,
     student_id  TEXT,
@@ -49,13 +49,13 @@ export const anonClient = createClient(
   -- Add honorific to an existing profiles table (skip if creating fresh):
   -- ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS honorific TEXT;
 
-  -- 2. staff_status table
-  CREATE TABLE public.staff_status (
+  -- 2. faculty_status table
+  CREATE TABLE public.faculty_status (
     id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    staff_id     UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    faculty_id     UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
     -- All ten values the UI offers. If your database was created before
     -- 2026-08-15 it has the original four-value constraint; apply
-    -- supabase/migrations/20260815_widen_staff_status_check.sql to widen it.
+    -- supabase/migrations/20260815_widen_faculty_status_check.sql to widen it.
     status       TEXT NOT NULL CHECK (status IN
                    ('available','in-class','in-lab','meeting','busy',
                     'on-break','away','off-campus','on-leave','offline'))
@@ -68,7 +68,7 @@ export const anonClient = createClient(
   -- 3. activity_log table
   CREATE TABLE public.activity_log (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    staff_id    UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    faculty_id    UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
     action      TEXT NOT NULL,
     detail      TEXT,
     created_at  TIMESTAMPTZ DEFAULT NOW()
@@ -76,7 +76,7 @@ export const anonClient = createClient(
 
   -- 4. Row-Level Security
   ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
-  ALTER TABLE public.staff_status ENABLE ROW LEVEL SECURITY;
+  ALTER TABLE public.faculty_status ENABLE ROW LEVEL SECURITY;
   ALTER TABLE public.activity_log ENABLE ROW LEVEL SECURITY;
 
   -- profiles: anyone authenticated can read; users update own row; admins do anything
@@ -85,16 +85,16 @@ export const anonClient = createClient(
   CREATE POLICY "profiles_admin_all" ON public.profiles FOR ALL TO authenticated
     USING ((SELECT role FROM public.profiles WHERE id = auth.uid()) = 'admin');
 
-  -- staff_status: authenticated can read; staff update own; admins do anything
-  CREATE POLICY "status_select" ON public.staff_status FOR SELECT TO authenticated USING (true);
-  CREATE POLICY "status_update_own" ON public.staff_status FOR UPDATE TO authenticated USING (staff_id = auth.uid());
-  CREATE POLICY "status_insert_own" ON public.staff_status FOR INSERT TO authenticated WITH CHECK (staff_id = auth.uid());
-  CREATE POLICY "status_admin_all" ON public.staff_status FOR ALL TO authenticated
+  -- faculty_status: authenticated can read; faculty update own; admins do anything
+  CREATE POLICY "status_select" ON public.faculty_status FOR SELECT TO authenticated USING (true);
+  CREATE POLICY "status_update_own" ON public.faculty_status FOR UPDATE TO authenticated USING (faculty_id = auth.uid());
+  CREATE POLICY "status_insert_own" ON public.faculty_status FOR INSERT TO authenticated WITH CHECK (faculty_id = auth.uid());
+  CREATE POLICY "status_admin_all" ON public.faculty_status FOR ALL TO authenticated
     USING ((SELECT role FROM public.profiles WHERE id = auth.uid()) = 'admin');
 
   -- activity_log: authenticated can read; insert by authenticated
   --
-  -- USING (true) is load-bearing: useStaffList() subscribes to activity_log
+  -- USING (true) is load-bearing: useFacultyList() subscribes to activity_log
   -- INSERT events as its realtime fallback, and Supabase Realtime applies RLS
   -- per subscriber, so narrowing this would stop students receiving the events
   -- that keep the faculty directory live. Nothing private may be written here —
@@ -134,25 +134,25 @@ export const anonClient = createClient(
   CREATE TABLE public.schedule_requests (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     student_id      UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-    staff_id        UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    faculty_id        UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
     subject         TEXT NOT NULL,
     message         TEXT DEFAULT '',
     preferred_date  DATE NOT NULL,
     preferred_time  TIME NOT NULL,
     duration_mins   INT DEFAULT 30,
     status          TEXT NOT NULL CHECK (status IN ('pending','accepted','declined','cancelled')) DEFAULT 'pending',
-    staff_note      TEXT DEFAULT '',
+    faculty_note      TEXT DEFAULT '',
     created_at      TIMESTAMPTZ DEFAULT NOW(),
     updated_at      TIMESTAMPTZ DEFAULT NOW()
   );
 
   ALTER TABLE public.schedule_requests ENABLE ROW LEVEL SECURITY;
 
-  -- Students see own requests; staff see incoming; admins see all
+  -- Students see own requests; faculty see incoming; admins see all
   CREATE POLICY "requests_select" ON public.schedule_requests FOR SELECT TO authenticated
     USING (
       student_id = auth.uid()
-      OR staff_id = auth.uid()
+      OR faculty_id = auth.uid()
       OR (SELECT role FROM public.profiles WHERE id = auth.uid()) = 'admin'
     );
 
@@ -163,11 +163,11 @@ export const anonClient = createClient(
       AND (SELECT role FROM public.profiles WHERE id = auth.uid()) = 'student'
     );
 
-  -- Students can cancel own pending; staff can respond; admins can do anything
+  -- Students can cancel own pending; faculty can respond; admins can do anything
   CREATE POLICY "requests_update" ON public.schedule_requests FOR UPDATE TO authenticated
     USING (
       student_id = auth.uid()
-      OR staff_id = auth.uid()
+      OR faculty_id = auth.uid()
       OR (SELECT role FROM public.profiles WHERE id = auth.uid()) = 'admin'
     );
 
@@ -179,7 +179,7 @@ export const anonClient = createClient(
   CREATE TABLE public.thesis_submissions (
     id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     student_id   UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-    staff_id     UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    faculty_id     UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
     title        TEXT NOT NULL,
     doc_type     TEXT NOT NULL CHECK (doc_type IN ('thesis','project')) DEFAULT 'thesis',
     abstract     TEXT DEFAULT '',
@@ -199,7 +199,7 @@ export const anonClient = createClient(
   );
 
   CREATE INDEX thesis_submissions_student_idx ON public.thesis_submissions(student_id);
-  CREATE INDEX thesis_submissions_staff_idx   ON public.thesis_submissions(staff_id);
+  CREATE INDEX thesis_submissions_faculty_idx   ON public.thesis_submissions(faculty_id);
 
   ALTER TABLE public.thesis_submissions ENABLE ROW LEVEL SECURITY;
 
@@ -207,7 +207,7 @@ export const anonClient = createClient(
   CREATE POLICY "submissions_select" ON public.thesis_submissions FOR SELECT TO authenticated
     USING (
       student_id = auth.uid()
-      OR staff_id = auth.uid()
+      OR faculty_id = auth.uid()
       OR (SELECT role FROM public.profiles WHERE id = auth.uid()) = 'admin'
     );
 
@@ -222,7 +222,7 @@ export const anonClient = createClient(
   -- excluded from UPDATE so a student cannot approve or re-grade their own work.
   CREATE POLICY "submissions_update" ON public.thesis_submissions FOR UPDATE TO authenticated
     USING (
-      staff_id = auth.uid()
+      faculty_id = auth.uid()
       OR (SELECT role FROM public.profiles WHERE id = auth.uid()) = 'admin'
     );
 
@@ -255,7 +255,7 @@ export const anonClient = createClient(
         (storage.foldername(name))[1] = auth.uid()::text
         OR EXISTS (
           SELECT 1 FROM public.thesis_submissions s
-          WHERE s.file_path = storage.objects.name AND s.staff_id = auth.uid()
+          WHERE s.file_path = storage.objects.name AND s.faculty_id = auth.uid()
         )
         OR (SELECT role FROM public.profiles WHERE id = auth.uid()) = 'admin'
       )
@@ -340,22 +340,22 @@ export const anonClient = createClient(
   CREATE POLICY "ann_groups_select" ON public.announcement_groups FOR SELECT TO authenticated
     USING (owner_id = auth.uid() OR public.in_announcement_group(id, auth.uid()));
   CREATE POLICY "ann_groups_insert" ON public.announcement_groups FOR INSERT TO authenticated
-    WITH CHECK (owner_id = auth.uid() AND public.has_role(auth.uid(), 'staff'));
+    WITH CHECK (owner_id = auth.uid() AND public.has_role(auth.uid(), 'faculty'));
   CREATE POLICY "ann_groups_update" ON public.announcement_groups FOR UPDATE TO authenticated
-    USING      (owner_id = auth.uid() AND public.has_role(auth.uid(), 'staff'))
-    WITH CHECK (owner_id = auth.uid() AND public.has_role(auth.uid(), 'staff'));
+    USING      (owner_id = auth.uid() AND public.has_role(auth.uid(), 'faculty'))
+    WITH CHECK (owner_id = auth.uid() AND public.has_role(auth.uid(), 'faculty'));
   CREATE POLICY "ann_groups_delete" ON public.announcement_groups FOR DELETE TO authenticated
-    USING (owner_id = auth.uid() AND public.has_role(auth.uid(), 'staff'));
+    USING (owner_id = auth.uid() AND public.has_role(auth.uid(), 'faculty'));
 
   -- Members: only the owner adds or removes them, and only student accounts
   CREATE POLICY "ann_members_select" ON public.announcement_group_members FOR SELECT TO authenticated
     USING (student_id = auth.uid() OR public.owns_announcement_group(group_id, auth.uid()));
   CREATE POLICY "ann_members_insert" ON public.announcement_group_members FOR INSERT TO authenticated
     WITH CHECK (public.owns_announcement_group(group_id, auth.uid())
-                AND public.has_role(auth.uid(), 'staff')
+                AND public.has_role(auth.uid(), 'faculty')
                 AND public.has_role(student_id, 'student'));
   CREATE POLICY "ann_members_delete" ON public.announcement_group_members FOR DELETE TO authenticated
-    USING (public.owns_announcement_group(group_id, auth.uid()) AND public.has_role(auth.uid(), 'staff'));
+    USING (public.owns_announcement_group(group_id, auth.uid()) AND public.has_role(auth.uid(), 'faculty'));
 
   -- Announcements: students read the posts for all students and for their
   -- groups; faculty post (to their own groups only), edit and delete their own
@@ -365,13 +365,13 @@ export const anonClient = createClient(
            OR (audience = 'group' AND public.in_announcement_group(group_id, auth.uid())));
   CREATE POLICY "announcements_insert" ON public.announcements FOR INSERT TO authenticated
     WITH CHECK (author_id = auth.uid()
-                AND public.has_role(auth.uid(), 'staff')
+                AND public.has_role(auth.uid(), 'faculty')
                 AND (audience = 'all' OR public.owns_announcement_group(group_id, auth.uid())));
   CREATE POLICY "announcements_update" ON public.announcements FOR UPDATE TO authenticated
-    USING      (author_id = auth.uid() AND public.has_role(auth.uid(), 'staff'))
-    WITH CHECK (author_id = auth.uid() AND public.has_role(auth.uid(), 'staff'));
+    USING      (author_id = auth.uid() AND public.has_role(auth.uid(), 'faculty'))
+    WITH CHECK (author_id = auth.uid() AND public.has_role(auth.uid(), 'faculty'));
   CREATE POLICY "announcements_delete" ON public.announcements FOR DELETE TO authenticated
-    USING (author_id = auth.uid() AND public.has_role(auth.uid(), 'staff'));
+    USING (author_id = auth.uid() AND public.has_role(auth.uid(), 'faculty'));
 
   -- 4h. Classrooms (a group's chat, and the work its students submit)
   --
@@ -414,7 +414,7 @@ export const anonClient = createClient(
            OR public.in_announcement_group(group_id, auth.uid()));
   CREATE POLICY "class_messages_insert" ON public.class_messages FOR INSERT TO authenticated
     WITH CHECK (sender_id = auth.uid()
-                AND ((public.owns_announcement_group(group_id, auth.uid()) AND public.has_role(auth.uid(), 'staff'))
+                AND ((public.owns_announcement_group(group_id, auth.uid()) AND public.has_role(auth.uid(), 'faculty'))
                      OR public.in_announcement_group(group_id, auth.uid())));
 
   -- Work: a student sees their own files, the teacher everyone's; only a
@@ -427,8 +427,8 @@ export const anonClient = createClient(
                 AND public.in_announcement_group(group_id, auth.uid())
                 AND file_path LIKE group_id::text || '/' || auth.uid()::text || '/%');
 
-  -- 5. Enable Realtime on staff_status
-  ALTER PUBLICATION supabase_realtime ADD TABLE public.staff_status;
+  -- 5. Enable Realtime on faculty_status
+  ALTER PUBLICATION supabase_realtime ADD TABLE public.faculty_status;
   ALTER PUBLICATION supabase_realtime ADD TABLE public.activity_log;
   ALTER PUBLICATION supabase_realtime ADD TABLE public.schedule_requests;
   ALTER PUBLICATION supabase_realtime ADD TABLE public.thesis_submissions;
@@ -450,8 +450,8 @@ export const anonClient = createClient(
       NEW.raw_user_meta_data->>'department',
       NEW.raw_user_meta_data->>'student_id'
     );
-    IF COALESCE(NEW.raw_user_meta_data->>'role', 'student') = 'staff' THEN
-      INSERT INTO public.staff_status (staff_id) VALUES (NEW.id);
+    IF COALESCE(NEW.raw_user_meta_data->>'role', 'student') = 'faculty' THEN
+      INSERT INTO public.faculty_status (faculty_id) VALUES (NEW.id);
     END IF;
     RETURN NEW;
   END;

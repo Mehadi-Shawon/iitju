@@ -130,18 +130,18 @@ CREATE POLICY "ann_groups_select" ON public.announcement_groups
 DROP POLICY IF EXISTS "ann_groups_insert" ON public.announcement_groups;
 CREATE POLICY "ann_groups_insert" ON public.announcement_groups
   FOR INSERT TO authenticated
-  WITH CHECK (owner_id = auth.uid() AND public.has_role(auth.uid(), 'staff'));
+  WITH CHECK (owner_id = auth.uid() AND public.has_role(auth.uid(), 'faculty'));
 
 DROP POLICY IF EXISTS "ann_groups_update" ON public.announcement_groups;
 CREATE POLICY "ann_groups_update" ON public.announcement_groups
   FOR UPDATE TO authenticated
-  USING      (owner_id = auth.uid() AND public.has_role(auth.uid(), 'staff'))
-  WITH CHECK (owner_id = auth.uid() AND public.has_role(auth.uid(), 'staff'));
+  USING      (owner_id = auth.uid() AND public.has_role(auth.uid(), 'faculty'))
+  WITH CHECK (owner_id = auth.uid() AND public.has_role(auth.uid(), 'faculty'));
 
 DROP POLICY IF EXISTS "ann_groups_delete" ON public.announcement_groups;
 CREATE POLICY "ann_groups_delete" ON public.announcement_groups
   FOR DELETE TO authenticated
-  USING (owner_id = auth.uid() AND public.has_role(auth.uid(), 'staff'));
+  USING (owner_id = auth.uid() AND public.has_role(auth.uid(), 'faculty'));
 
 -- Members: only the group's owner adds or removes them, and only student
 -- accounts can be added. A student can see their own memberships. There is no
@@ -156,14 +156,14 @@ CREATE POLICY "ann_members_insert" ON public.announcement_group_members
   FOR INSERT TO authenticated
   WITH CHECK (
     public.owns_announcement_group(group_id, auth.uid())
-    AND public.has_role(auth.uid(), 'staff')
+    AND public.has_role(auth.uid(), 'faculty')
     AND public.has_role(student_id, 'student')
   );
 
 DROP POLICY IF EXISTS "ann_members_delete" ON public.announcement_group_members;
 CREATE POLICY "ann_members_delete" ON public.announcement_group_members
   FOR DELETE TO authenticated
-  USING (public.owns_announcement_group(group_id, auth.uid()) AND public.has_role(auth.uid(), 'staff'));
+  USING (public.owns_announcement_group(group_id, auth.uid()) AND public.has_role(auth.uid(), 'faculty'));
 
 -- Announcements: a student reads the posts for all students and for the
 -- groups they are in. The author reads, edits and deletes their own.
@@ -182,7 +182,7 @@ CREATE POLICY "announcements_insert" ON public.announcements
   FOR INSERT TO authenticated
   WITH CHECK (
     author_id = auth.uid()
-    AND public.has_role(auth.uid(), 'staff')
+    AND public.has_role(auth.uid(), 'faculty')
     AND (audience = 'all' OR public.owns_announcement_group(group_id, auth.uid()))
   );
 
@@ -190,13 +190,13 @@ CREATE POLICY "announcements_insert" ON public.announcements
 DROP POLICY IF EXISTS "announcements_update" ON public.announcements;
 CREATE POLICY "announcements_update" ON public.announcements
   FOR UPDATE TO authenticated
-  USING      (author_id = auth.uid() AND public.has_role(auth.uid(), 'staff'))
-  WITH CHECK (author_id = auth.uid() AND public.has_role(auth.uid(), 'staff'));
+  USING      (author_id = auth.uid() AND public.has_role(auth.uid(), 'faculty'))
+  WITH CHECK (author_id = auth.uid() AND public.has_role(auth.uid(), 'faculty'));
 
 DROP POLICY IF EXISTS "announcements_delete" ON public.announcements;
 CREATE POLICY "announcements_delete" ON public.announcements
   FOR DELETE TO authenticated
-  USING (author_id = auth.uid() AND public.has_role(auth.uid(), 'staff'));
+  USING (author_id = auth.uid() AND public.has_role(auth.uid(), 'faculty'));
 
 
 -- ── 5. Guard: server timestamps, and only the text is editable ─────────────

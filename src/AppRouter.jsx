@@ -1,22 +1,22 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { RequireAuth, RedirectIfAuthed } from '@/components/shared/RouteGuard'
 import AppLayout from '@/components/layout/AppLayout'
 import LoginPage from '@/pages/LoginPage'
 import DashboardPage from '@/pages/DashboardPage'
-import StaffProfilePage from '@/pages/staff/StaffProfilePage'
-import StatusUpdatePage from '@/pages/staff/StatusUpdatePage'
-import QRCheckInPage from '@/pages/staff/QRCheckInPage'
+import FacultyProfilePage from '@/pages/faculty/FacultyProfilePage'
+import StatusUpdatePage from '@/pages/faculty/StatusUpdatePage'
+import QRCheckInPage from '@/pages/faculty/QRCheckInPage'
 import AdminUsersPage from '@/pages/admin/AdminUsersPage'
 import AdminActivityPage from '@/pages/admin/AdminActivityPage'
 import AdminSettingsPage from '@/pages/admin/AdminSettingsPage'
 import AdminLocationQRPage from '@/pages/admin/AdminLocationQRPage'
 import ScheduleRequestPage from '@/pages/student/ScheduleRequestPage'
-import FacultySchedulePage from '@/pages/staff/FacultySchedulePage'
+import FacultySchedulePage from '@/pages/faculty/FacultySchedulePage'
 import ThesisSubmitPage from '@/pages/student/ThesisSubmitPage'
-import ThesisReviewPage from '@/pages/staff/ThesisReviewPage'
-import FacultyAnnouncementsPage from '@/pages/staff/FacultyAnnouncementsPage'
+import ThesisReviewPage from '@/pages/faculty/ThesisReviewPage'
+import FacultyAnnouncementsPage from '@/pages/faculty/FacultyAnnouncementsPage'
 import StudentAnnouncementsPage from '@/pages/student/StudentAnnouncementsPage'
-import ClassroomsPage from '@/pages/staff/ClassroomsPage'
+import ClassroomsPage from '@/pages/faculty/ClassroomsPage'
 import MyClassesPage from '@/pages/student/MyClassesPage'
 import ClassroomPage from '@/pages/ClassroomPage'
 
@@ -38,20 +38,20 @@ export default function AppRouter() {
         </RequireAuth>
       } />
 
-      <Route path="/app/staff/profile" element={
-        <RequireAuth roles={['staff', 'admin']}>
-          <AppLayout><StaffProfilePage /></AppLayout>
+      <Route path="/app/faculty/profile" element={
+        <RequireAuth roles={['faculty', 'admin']}>
+          <AppLayout><FacultyProfilePage /></AppLayout>
         </RequireAuth>
       } />
 
-      <Route path="/app/staff/status" element={
-        <RequireAuth roles={['staff', 'admin']}>
+      <Route path="/app/faculty/status" element={
+        <RequireAuth roles={['faculty', 'admin']}>
           <AppLayout><StatusUpdatePage /></AppLayout>
         </RequireAuth>
       } />
 
-      <Route path="/app/staff/checkin" element={
-        <RequireAuth roles={['staff', 'admin']}>
+      <Route path="/app/faculty/checkin" element={
+        <RequireAuth roles={['faculty', 'admin']}>
           <AppLayout><QRCheckInPage /></AppLayout>
         </RequireAuth>
       } />
@@ -86,8 +86,8 @@ export default function AppRouter() {
         </RequireAuth>
       } />
 
-      <Route path="/app/staff/schedule" element={
-        <RequireAuth roles={['staff', 'admin']}>
+      <Route path="/app/faculty/schedule" element={
+        <RequireAuth roles={['faculty', 'admin']}>
           <AppLayout><FacultySchedulePage /></AppLayout>
         </RequireAuth>
       } />
@@ -98,16 +98,16 @@ export default function AppRouter() {
         </RequireAuth>
       } />
 
-      <Route path="/app/staff/submissions" element={
-        <RequireAuth roles={['staff', 'admin']}>
+      <Route path="/app/faculty/submissions" element={
+        <RequireAuth roles={['faculty', 'admin']}>
           <AppLayout><ThesisReviewPage /></AppLayout>
         </RequireAuth>
       } />
 
-      {/* Faculty only: posting is restricted to staff by RLS, so an admin
+      {/* Faculty only: posting is restricted to faculty by RLS, so an admin
           here would see every write refused */}
-      <Route path="/app/staff/announcements" element={
-        <RequireAuth roles={['staff']}>
+      <Route path="/app/faculty/announcements" element={
+        <RequireAuth roles={['faculty']}>
           <AppLayout><FacultyAnnouncementsPage /></AppLayout>
         </RequireAuth>
       } />
@@ -120,14 +120,14 @@ export default function AppRouter() {
 
       {/* One classroom page for both roles, under each role's own path so the
           sidebar item stays highlighted inside a classroom */}
-      <Route path="/app/staff/classrooms" element={
-        <RequireAuth roles={['staff']}>
+      <Route path="/app/faculty/classrooms" element={
+        <RequireAuth roles={['faculty']}>
           <AppLayout><ClassroomsPage /></AppLayout>
         </RequireAuth>
       } />
 
-      <Route path="/app/staff/classrooms/:id" element={
-        <RequireAuth roles={['staff']}>
+      <Route path="/app/faculty/classrooms/:id" element={
+        <RequireAuth roles={['faculty']}>
           <AppLayout><ClassroomPage /></AppLayout>
         </RequireAuth>
       } />
@@ -144,7 +144,16 @@ export default function AppRouter() {
         </RequireAuth>
       } />
 
+      {/* Room codes printed before the faculty pages took their current
+          address still open the check-in page, with the room id kept. */}
+      <Route path="/app/:section/checkin" element={<CheckInRedirect />} />
+
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   )
+}
+
+function CheckInRedirect() {
+  const { search } = useLocation()
+  return <Navigate to={`/app/faculty/checkin${search}`} replace />
 }

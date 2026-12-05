@@ -45,7 +45,7 @@ export default function StatusUpdatePage() {
   const liveMeta = meta(live)
   const pickedMeta = meta(form.status)
 
-  // A user with no staff_status row yet — every admin, and anyone promoted from
+  // A user with no faculty_status row yet — every admin, and anyone promoted from
   // student to faculty — has status === null. Gating `dirty` on `!!status` left
   // their save button permanently disabled and labelled "Saved", so the row
   // could never be created. Treat "no row" as always dirty.

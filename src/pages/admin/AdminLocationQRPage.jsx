@@ -38,7 +38,7 @@ export default function AdminLocationQRPage() {
   // the status it sets takes effect on every sheet already printed for it.
   const checkInUrl = useMemo(() => {
     if (!active || !CHECKIN_BASE) return ''
-    return `${CHECKIN_BASE}/app/staff/checkin?id=${active.id}`
+    return `${CHECKIN_BASE}/app/faculty/checkin?id=${active.id}`
   }, [active])
 
   const shown = useMemo(() => {

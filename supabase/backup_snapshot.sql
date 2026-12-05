@@ -26,7 +26,7 @@
 -- (Table Editor → the table → ••• → Export as CSV).
 
 SELECT 'profiles'          AS table_name, COUNT(*) AS rows FROM public.profiles
-UNION ALL SELECT 'staff_status',       COUNT(*) FROM public.staff_status
+UNION ALL SELECT 'faculty_status',       COUNT(*) FROM public.faculty_status
 UNION ALL SELECT 'activity_log',       COUNT(*) FROM public.activity_log
 UNION ALL SELECT 'schedule_requests',  COUNT(*) FROM public.schedule_requests
 UNION ALL SELECT 'notifications',      COUNT(*) FROM public.notifications
@@ -43,7 +43,7 @@ SELECT jsonb_pretty(
   jsonb_build_object(
     'taken_at', NOW(),
     'profiles',          COALESCE((SELECT jsonb_agg(to_jsonb(t)) FROM public.profiles t), '[]'::jsonb),
-    'staff_status',      COALESCE((SELECT jsonb_agg(to_jsonb(t)) FROM public.staff_status t), '[]'::jsonb),
+    'faculty_status',      COALESCE((SELECT jsonb_agg(to_jsonb(t)) FROM public.faculty_status t), '[]'::jsonb),
     'activity_log',      COALESCE((SELECT jsonb_agg(to_jsonb(t)) FROM public.activity_log t), '[]'::jsonb),
     'schedule_requests', COALESCE((SELECT jsonb_agg(to_jsonb(t)) FROM public.schedule_requests t), '[]'::jsonb),
     'notifications',     COALESCE((SELECT jsonb_agg(to_jsonb(t)) FROM public.notifications t), '[]'::jsonb)

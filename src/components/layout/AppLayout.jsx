@@ -11,25 +11,25 @@ import juLogo from '@/assets/Jahangirnagar_University_Logo.svg.png'
 const NAV = {
   admin: [
     { to: '/app/dashboard', icon: 'dashboard', label: 'Dashboard' },
-    { to: '/app/staff/status', icon: 'update', label: 'Update Status' },
+    { to: '/app/faculty/status', icon: 'update', label: 'Update Status' },
     { to: '/app/admin/users', icon: 'group', label: 'Users' },
     { to: '/app/admin/locations', icon: 'qr_code_2', label: 'Location QR' },
-    { to: '/app/staff/submissions', icon: 'assignment', label: 'Submissions' },
+    { to: '/app/faculty/submissions', icon: 'assignment', label: 'Submissions' },
     { to: '/app/admin/activity', icon: 'history', label: 'Activity Log' },
     { to: '/app/admin/settings', icon: 'settings', label: 'Settings' },
-    { to: '/app/staff/profile', icon: 'account_circle', label: 'My Profile' },
+    { to: '/app/faculty/profile', icon: 'account_circle', label: 'My Profile' },
   ],
   // Daily actions first, then the occasional tools, with QR Check-In and
   // My Profile last
-  staff: [
+  faculty: [
     { to: '/app/dashboard', icon: 'dashboard', label: 'Dashboard' },
-    { to: '/app/staff/status', icon: 'update', label: 'Update Status' },
-    { to: '/app/staff/schedule', icon: 'calendar_month', label: 'Schedule Requests', badgeKey: 'staffSchedule' },
-    { to: '/app/staff/submissions', icon: 'assignment', label: 'Submissions', badgeKey: 'staffSubmissions' },
-    { to: '/app/staff/announcements', icon: 'campaign', label: 'Announcements' },
-    { to: '/app/staff/classrooms', icon: 'school', label: 'Classrooms', badgeKey: 'staffClassrooms' },
-    { to: '/app/staff/checkin', icon: 'qr_code_scanner', label: 'Check In' },
-    { to: '/app/staff/profile', icon: 'account_circle', label: 'My Profile' },
+    { to: '/app/faculty/status', icon: 'update', label: 'Update Status' },
+    { to: '/app/faculty/schedule', icon: 'calendar_month', label: 'Schedule Requests', badgeKey: 'facultySchedule' },
+    { to: '/app/faculty/submissions', icon: 'assignment', label: 'Submissions', badgeKey: 'facultySubmissions' },
+    { to: '/app/faculty/announcements', icon: 'campaign', label: 'Announcements' },
+    { to: '/app/faculty/classrooms', icon: 'school', label: 'Classrooms', badgeKey: 'facultyClassrooms' },
+    { to: '/app/faculty/checkin', icon: 'qr_code_scanner', label: 'Check In' },
+    { to: '/app/faculty/profile', icon: 'account_circle', label: 'My Profile' },
   ],
   student: [
     { to: '/app/dashboard', icon: 'dashboard', label: 'Faculty Directory' },
@@ -80,26 +80,26 @@ export default function AppLayout({ children }) {
   const navItems = NAV[role] ?? NAV.student
 
   const badges = {
-    staffSchedule: notifications.filter(n => n.type === 'schedule_request' && !n.read).length,
+    facultySchedule: notifications.filter(n => n.type === 'schedule_request' && !n.read).length,
     studentSchedule: notifications.filter(n => (n.type === 'schedule_accepted' || n.type === 'schedule_declined') && !n.read).length,
-    staffSubmissions: notifications.filter(n => n.type === 'submission_new' && !n.read).length,
+    facultySubmissions: notifications.filter(n => n.type === 'submission_new' && !n.read).length,
     studentSubmissions: notifications.filter(n => SUBMISSION_NOTIFS.includes(n.type) && n.type !== 'submission_new' && !n.read).length,
     studentAnnouncements: notifications.filter(n => n.type === 'announcement' && !n.read).length,
-    staffClassrooms: notifications.filter(n => n.type === 'class_work' && !n.read).length,
+    facultyClassrooms: notifications.filter(n => n.type === 'class_work' && !n.read).length,
   }
 
   // Send each notification to the page that owns it
   function pageForNotif({ type, group_id }) {
     if (type === 'class_work') {
-      return group_id ? `/app/staff/classrooms/${group_id}` : '/app/staff/classrooms'
+      return group_id ? `/app/faculty/classrooms/${group_id}` : '/app/faculty/classrooms'
     }
     if (type === 'announcement') {
-      return role === 'student' ? '/app/student/announcements' : '/app/staff/announcements'
+      return role === 'student' ? '/app/student/announcements' : '/app/faculty/announcements'
     }
     if (SUBMISSION_NOTIFS.includes(type)) {
-      return role === 'student' ? '/app/student/submissions' : '/app/staff/submissions'
+      return role === 'student' ? '/app/student/submissions' : '/app/faculty/submissions'
     }
-    return role === 'student' ? '/app/student/schedule' : '/app/staff/schedule'
+    return role === 'student' ? '/app/student/schedule' : '/app/faculty/schedule'
   }
 
   return (
@@ -154,7 +154,7 @@ export default function AppLayout({ children }) {
             <Avatar name={profile?.full_name} src={profile?.avatar_url} size="sm" />
             <div className="min-w-0">
               <div className="text-xs font-bold text-text truncate">{profile?.full_name ?? 'User'}</div>
-              <div className="text-[10px] text-text-faint capitalize">{role === 'staff' ? 'Faculty' : role}</div>
+              <div className="text-[10px] text-text-faint capitalize">{role === 'faculty' ? 'Faculty' : role}</div>
             </div>
           </div>
           <button
@@ -221,10 +221,10 @@ export default function AppLayout({ children }) {
           <div className="flex items-center gap-2 sm:gap-3">
             <div className={`text-[10px] sm:text-xs font-bold px-2 sm:px-2.5 py-1 rounded-full ${
               role === 'admin' ? 'bg-primary-light text-primary' :
-              role === 'staff' ? 'bg-green-100 text-green-700' :
+              role === 'faculty' ? 'bg-green-100 text-green-700' :
               'bg-amber-100 text-amber-700'
             }`}>
-              {role === 'staff' ? 'FACULTY' : role?.toUpperCase()}
+              {role === 'faculty' ? 'FACULTY' : role?.toUpperCase()}
             </div>
 
             {/* Notification bell */}
@@ -276,7 +276,7 @@ export default function AppLayout({ children }) {
               )}
             </div>
 
-            <button onClick={() => navigate('/app/staff/profile')} className="focus:outline-none">
+            <button onClick={() => navigate('/app/faculty/profile')} className="focus:outline-none">
               <Avatar name={profile?.full_name} src={profile?.avatar_url} size="sm" className="cursor-pointer" />
             </button>
           </div>

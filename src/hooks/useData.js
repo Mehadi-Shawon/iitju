@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { supabase, anonClient } from '@/lib/supabase'
-import { writeStaffStatus, ABSENT_STATUSES } from '@/lib/staffStatus'
+import { writeFacultyStatus, ABSENT_STATUSES } from '@/lib/facultyStatus'
 import { useAuth } from '@/context/AuthContext'
 
 // Every subscription needs a channel name of its own. supabase.channel() hands
@@ -13,38 +13,38 @@ import { useAuth } from '@/context/AuthContext'
 let channelCount = 0
 const channelName = prefix => `${prefix}-${++channelCount}-${Date.now()}`
 
-// ── Staff list with their status (realtime) ──────────────────
-export function useStaffList() {
-  const [staff, setStaff] = useState([])
+// ── Faculty list with their status (realtime) ──────────────────
+export function useFacultyList() {
+  const [faculty, setFaculty] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
-  const fetchStaff = useCallback(async () => {
+  const fetchFaculty = useCallback(async () => {
     try {
-      // Two separate queries so a staff_status problem never hides the staff list
+      // Two separate queries so a faculty_status problem never hides the faculty list
       const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
         .select('*')
-        .eq('role', 'staff')
+        .eq('role', 'faculty')
         .order('full_name')
 
       if (profilesError) { setError(profilesError); return }
 
-      // Fetch all statuses; if this fails, staff still show as offline
+      // Fetch all statuses; if this fails, faculty still show as offline
       const { data: statuses } = await supabase
-        .from('staff_status')
-        .select('staff_id, status, location, note, updated_at')
+        .from('faculty_status')
+        .select('faculty_id, status, location, note, updated_at')
 
-      // Build a map: staff_id → latest status row
+      // Build a map: faculty_id → latest status row
       const statusMap = {}
       for (const row of statuses ?? []) {
-        const prev = statusMap[row.staff_id]
+        const prev = statusMap[row.faculty_id]
         if (!prev || (row.updated_at ?? '') > (prev.updated_at ?? '')) {
-          statusMap[row.staff_id] = row
+          statusMap[row.faculty_id] = row
         }
       }
 
-      setStaff((profiles ?? []).map(p => {
+      setFaculty((profiles ?? []).map(p => {
         const st = statusMap[p.id]
         return {
           ...p,
@@ -60,25 +60,25 @@ export function useStaffList() {
   }, [])
 
   useEffect(() => {
-    fetchStaff()
+    fetchFaculty()
 
-    // staff_status UPDATE events need REPLICA IDENTITY FULL to pass RLS checks in Supabase
+    // faculty_status UPDATE events need REPLICA IDENTITY FULL to pass RLS checks in Supabase
     // Realtime. As a reliable fallback, we also watch activity_log INSERT events — every
     // successful updateStatus/checkInViaQR call inserts one — to trigger a full refetch.
     const channel = supabase
-      .channel(channelName('staff-watcher'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_status' }, fetchStaff)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity_log' }, fetchStaff)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, fetchStaff)
+      .channel(channelName('faculty-watcher'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'faculty_status' }, fetchFaculty)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity_log' }, fetchFaculty)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, fetchFaculty)
       .subscribe()
 
     return () => supabase.removeChannel(channel)
-  }, [fetchStaff])
+  }, [fetchFaculty])
 
-  return { staff, loading, error, refetch: fetchStaff }
+  return { faculty, loading, error, refetch: fetchFaculty }
 }
 
-// ── Own staff status ─────────────────────────────────────────
+// ── Own faculty status ─────────────────────────────────────────
 export function useMyStatus() {
   const { profile } = useAuth()
   const [status, setStatus] = useState(null)
@@ -87,9 +87,9 @@ export function useMyStatus() {
   const fetchStatus = useCallback(async () => {
     if (!profile?.id) return
     const { data: rows } = await supabase
-      .from('staff_status')
+      .from('faculty_status')
       .select('*')
-      .eq('staff_id', profile.id)
+      .eq('faculty_id', profile.id)
       .order('updated_at', { ascending: false })
       .limit(1)
     setStatus(rows?.[0] ?? null)
@@ -99,9 +99,9 @@ export function useMyStatus() {
   useEffect(() => { fetchStatus() }, [fetchStatus])
 
   async function updateStatus({ status: newStatus, location, note }) {
-    // writeStaffStatus verifies the row count and creates the row if missing —
+    // writeFacultyStatus verifies the row count and creates the row if missing —
     // a bare .update() reports success even when it writes nothing
-    const { error } = await writeStaffStatus(profile.id, {
+    const { error } = await writeFacultyStatus(profile.id, {
       status: newStatus,
       location,
       note,
@@ -109,7 +109,7 @@ export function useMyStatus() {
     if (error) return { error }
 
     const { error: logError } = await supabase.from('activity_log').insert({
-      staff_id: profile.id,
+      faculty_id: profile.id,
       action: 'status_update',
       detail: `Status set to ${newStatus}${location ? ' · ' + location : ''}`,
     })
@@ -128,7 +128,7 @@ export function useMyStatus() {
   // timestamp makes a wrong location look freshly confirmed. The note is cleared
   // for the same reason rather than overwritten with boilerplate.
   async function checkInViaQR({ location = '', status: newStatus = 'available' } = {}) {
-    const { error } = await writeStaffStatus(profile.id, {
+    const { error } = await writeFacultyStatus(profile.id, {
       status: newStatus,
       location,
       note: '',
@@ -136,7 +136,7 @@ export function useMyStatus() {
     if (error) return { error }
 
     await supabase.from('activity_log').insert({
-      staff_id: profile.id,
+      faculty_id: profile.id,
       action: 'qr_checkin',
       detail: `Checked in via QR${location ? ` at ${location}` : ''} · ${newStatus}`,
     })
@@ -148,12 +148,12 @@ export function useMyStatus() {
 }
 
 // ── Activity log ─────────────────────────────────────────────
-export function useActivityLog(staffId, limit = 20) {
+export function useActivityLog(facultyId, limit = 20) {
   const [logs, setLogs] = useState([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!staffId) return
+    if (!facultyId) return
     let mounted = true
 
     async function fetch() {
@@ -163,7 +163,7 @@ export function useActivityLog(staffId, limit = 20) {
         .select('*')
         .order('created_at', { ascending: false })
         .limit(limit)
-      if (staffId !== 'all') q = q.eq('staff_id', staffId)
+      if (facultyId !== 'all') q = q.eq('faculty_id', facultyId)
 
       const { data } = await q
       if (!mounted) return
@@ -178,7 +178,7 @@ export function useActivityLog(staffId, limit = 20) {
       mounted = false
       clearInterval(poll)
     }
-  }, [staffId, limit])
+  }, [facultyId, limit])
 
   return { logs, loading, refetch: () => setLoading(true) }
 }
@@ -198,20 +198,20 @@ export function useAdminUsers() {
       if (error) { return }
 
       const { data: statuses } = await supabase
-        .from('staff_status')
-        .select('staff_id, status, location, updated_at')
+        .from('faculty_status')
+        .select('faculty_id, status, location, updated_at')
 
       const statusMap = {}
       for (const row of statuses ?? []) {
-        const prev = statusMap[row.staff_id]
+        const prev = statusMap[row.faculty_id]
         if (!prev || (row.updated_at ?? '') > (prev.updated_at ?? '')) {
-          statusMap[row.staff_id] = row
+          statusMap[row.faculty_id] = row
         }
       }
 
       setUsers((profiles ?? []).map(u => ({
         ...u,
-        staff_status: statusMap[u.id] ? [statusMap[u.id]] : [],
+        faculty_status: statusMap[u.id] ? [statusMap[u.id]] : [],
       })))
     } finally {
       setLoading(false)
@@ -223,18 +223,18 @@ export function useAdminUsers() {
 
     const channel = supabase
       .channel(channelName('admin-users'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_status' }, fetchUsers)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'faculty_status' }, fetchUsers)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity_log' }, fetchUsers)
       .subscribe()
 
     return () => supabase.removeChannel(channel)
   }, [fetchUsers])
 
-  async function createStaffUser({ full_name, email, department, password, honorific, photo }) {
+  async function createFacultyUser({ full_name, email, department, password, honorific, photo }) {
     const { data: authData, error: authError } = await anonClient.auth.signUp({
       email,
       password,
-      options: { data: { full_name, role: 'staff', department, honorific } },
+      options: { data: { full_name, role: 'faculty', department, honorific } },
     })
     if (authError) return { error: authError }
 
@@ -263,7 +263,7 @@ export function useAdminUsers() {
   }
 
   async function createStudentUser({ full_name, student_id, department }) {
-    const email = `${student_id.toLowerCase()}@student.stafftrack.app`
+    const email = `${student_id.toLowerCase()}@student.facultytrack.app`
     const { data: authData, error: authError } = await anonClient.auth.signUp({
       email,
       password: student_id,
@@ -278,11 +278,11 @@ export function useAdminUsers() {
     const { error } = await supabase.from('profiles').update({ role }).eq('id', userId)
     if (error) return { error }
 
-    // The signup trigger creates a staff_status row only on auth.users INSERT,
+    // The signup trigger creates a faculty_status row only on auth.users INSERT,
     // so someone promoted to faculty afterwards has none — they would show as
-    // permanently Offline in the directory. writeStaffStatus creates it.
-    if (role === 'staff') {
-      const { error: statusError } = await writeStaffStatus(userId, {
+    // permanently Offline in the directory. writeFacultyStatus creates it.
+    if (role === 'faculty') {
+      const { error: statusError } = await writeFacultyStatus(userId, {
         status: 'offline',
         location: '',
         note: '',
@@ -316,19 +316,19 @@ export function useAdminUsers() {
 
   async function deleteUser(userId) {
     // Calls a SECURITY DEFINER function that deletes from auth.users.
-    // Deleting auth.users cascades to profiles → staff_status → activity_log via FK.
+    // Deleting auth.users cascades to profiles → faculty_status → activity_log via FK.
     const { error } = await supabase.rpc('delete_user_completely', { user_id: userId })
     if (!error) await fetchUsers()
     return { error }
   }
 
-  async function overrideStaffStatus(staffId, status, location) {
-    const { error } = await writeStaffStatus(staffId, { status, location })
+  async function overrideFacultyStatus(facultyId, status, location) {
+    const { error } = await writeFacultyStatus(facultyId, { status, location })
     if (!error) await fetchUsers()
     return { error }
   }
 
-  return { users, loading, refetch: fetchUsers, createStaffUser, createStudentUser, updateUserRole, updateHonorific, updateUserName, resetUserPassword, deleteUser, overrideStaffStatus }
+  return { users, loading, refetch: fetchUsers, createFacultyUser, createStudentUser, updateUserRole, updateHonorific, updateUserName, resetUserPassword, deleteUser, overrideFacultyStatus }
 }
 
 // ── Schedule requests (student ↔ faculty) ───────────────────
@@ -347,7 +347,7 @@ export function useScheduleRequests() {
 
     if (error || !data) { setLoading(false); return }
 
-    const ids = [...new Set([...data.map(r => r.student_id), ...data.map(r => r.staff_id)])]
+    const ids = [...new Set([...data.map(r => r.student_id), ...data.map(r => r.faculty_id)])]
     const { data: profiles } = await supabase
       .from('profiles')
       .select('id, full_name, honorific, department, avatar_url, student_id')
@@ -356,7 +356,7 @@ export function useScheduleRequests() {
     const pm = {}
     for (const p of profiles ?? []) pm[p.id] = p
 
-    setRequests(data.map(r => ({ ...r, student: pm[r.student_id] ?? null, staff: pm[r.staff_id] ?? null })))
+    setRequests(data.map(r => ({ ...r, student: pm[r.student_id] ?? null, faculty: pm[r.faculty_id] ?? null })))
     setLoading(false)
   }, [profile?.id])
 
@@ -369,10 +369,10 @@ export function useScheduleRequests() {
     return () => supabase.removeChannel(channel)
   }, [fetchRequests])
 
-  async function submitRequest({ staff_id, subject, message, preferred_date, preferred_time, duration_mins }) {
+  async function submitRequest({ faculty_id, subject, message, preferred_date, preferred_time, duration_mins }) {
     const { data: inserted, error } = await supabase.from('schedule_requests').insert({
       student_id: profile.id,
-      staff_id,
+      faculty_id,
       subject,
       message: message || '',
       preferred_date,
@@ -382,7 +382,7 @@ export function useScheduleRequests() {
 
     if (!error && inserted) {
       await supabase.from('notifications').insert({
-        user_id: staff_id,
+        user_id: faculty_id,
         type: 'schedule_request',
         title: 'New Schedule Request',
         body: `${profile.full_name} requested a meeting: "${subject}"`,
@@ -393,11 +393,11 @@ export function useScheduleRequests() {
     return { error }
   }
 
-  async function respondToRequest(requestId, status, staff_note = '') {
+  async function respondToRequest(requestId, status, faculty_note = '') {
     const req = requests.find(r => r.id === requestId)
     const { error } = await supabase
       .from('schedule_requests')
-      .update({ status, staff_note, updated_at: new Date().toISOString() })
+      .update({ status, faculty_note, updated_at: new Date().toISOString() })
       .eq('id', requestId)
 
     if (!error && req) {
@@ -425,7 +425,7 @@ export function useScheduleRequests() {
 
     if (!error && req) {
       await supabase.from('notifications').insert({
-        user_id: req.staff_id,
+        user_id: req.faculty_id,
         type: 'schedule_cancelled',
         title: 'Meeting Request Cancelled',
         body: `${profile.full_name} cancelled their request: "${req.subject}"`,
@@ -472,7 +472,7 @@ export function useSubmissions() {
 
     if (error || !data) { setLoading(false); return }
 
-    const ids = [...new Set([...data.map(s => s.student_id), ...data.map(s => s.staff_id)])]
+    const ids = [...new Set([...data.map(s => s.student_id), ...data.map(s => s.faculty_id)])]
     const { data: profiles } = await supabase
       .from('profiles')
       .select('id, full_name, honorific, department, avatar_url, student_id')
@@ -481,7 +481,7 @@ export function useSubmissions() {
     const pm = {}
     for (const p of profiles ?? []) pm[p.id] = p
 
-    setSubmissions(data.map(s => ({ ...s, student: pm[s.student_id] ?? null, staff: pm[s.staff_id] ?? null })))
+    setSubmissions(data.map(s => ({ ...s, student: pm[s.student_id] ?? null, faculty: pm[s.faculty_id] ?? null })))
     setLoading(false)
   }, [profile?.id])
 
@@ -495,7 +495,7 @@ export function useSubmissions() {
   }, [fetchSubmissions])
 
   // `previous` is the submission being revised — omit it for a first submission
-  async function submitWork({ staff_id, title, doc_type, abstract, file, previous = null }) {
+  async function submitWork({ faculty_id, title, doc_type, abstract, file, previous = null }) {
     if (!file) return { error: { message: 'Please attach a PDF file.' } }
     if (file.type !== 'application/pdf') return { error: { message: 'Only PDF files are accepted.' } }
     if (file.size > MAX_SUBMISSION_BYTES) {
@@ -514,7 +514,7 @@ export function useSubmissions() {
 
     const { data: inserted, error } = await supabase.from('thesis_submissions').insert({
       student_id: profile.id,
-      staff_id,
+      faculty_id,
       title,
       doc_type,
       abstract: abstract || '',
@@ -535,7 +535,7 @@ export function useSubmissions() {
     }
 
     await supabase.from('notifications').insert({
-      user_id: staff_id,
+      user_id: faculty_id,
       type: 'submission_new',
       title: version > 1 ? 'Revised Submission Received' : 'New Submission Received',
       body: `${profile.full_name} submitted ${doc_type === 'thesis' ? 'a thesis' : 'a project report'}: "${title}"${version > 1 ? ` (v${version})` : ''}`,
@@ -543,7 +543,7 @@ export function useSubmissions() {
     })
 
     // Deliberately NOT written to activity_log: that table is readable by every
-    // authenticated user (its policy is USING (true), and useStaffList depends
+    // authenticated user (its policy is USING (true), and useFacultyList depends
     // on that for realtime), so a title there would leak to other students.
     // The submission history is read back from thesis_submissions instead.
 
@@ -1293,14 +1293,14 @@ export function useNotifications() {
 // available + occupied + absent === total.
 const OCCUPIED_STATUSES = ['meeting', 'in-class', 'in-lab', 'busy', 'on-break', 'away']
 
-export function useDashboardStats(staff = []) {
-  const count = pred => staff.filter(pred).length
+export function useDashboardStats(faculty = []) {
+  const count = pred => faculty.filter(pred).length
   const onCampus = count(s => !ABSENT_STATUSES.includes(s.status))
 
   const stats = {
-    total: staff.length,
+    total: faculty.length,
     onCampus,
-    onCampusPct: staff.length ? Math.round((onCampus / staff.length) * 100) : 0,
+    onCampusPct: faculty.length ? Math.round((onCampus / faculty.length) * 100) : 0,
 
     available: count(s => s.status === 'available'),
     occupied: count(s => OCCUPIED_STATUSES.includes(s.status)),

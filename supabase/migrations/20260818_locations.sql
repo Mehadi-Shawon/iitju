@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS public.locations (
   name        TEXT NOT NULL,
   kind        TEXT NOT NULL DEFAULT 'classroom'
               CHECK (kind IN ('classroom','lab','office','meeting','library','other')),
-  -- The status a check-in here sets. Same vocabulary as staff_status, minus the
+  -- The status a check-in here sets. Same vocabulary as faculty_status, minus the
   -- three absent states: you cannot scan a room to declare yourself off campus.
   status      TEXT NOT NULL DEFAULT 'available'
               CHECK (status IN ('available','in-class','in-lab','meeting','busy','on-break','away')),

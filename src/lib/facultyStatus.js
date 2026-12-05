@@ -16,9 +16,9 @@ export const STATUS_VALUES = [
 export const ABSENT_STATUSES = ['off-campus', 'on-leave', 'offline']
 
 /**
- * Write a staff_status row, creating it if it does not exist.
+ * Write a faculty_status row, creating it if it does not exist.
  *
- * The signup trigger only inserts a staff_status row when role === 'staff', so
+ * The signup trigger only inserts a faculty_status row when role === 'faculty', so
  * admins — and anyone promoted to faculty later — have no row. PostgREST answers
  * an UPDATE that matches zero rows with 204 and error === null, so a plain
  * `.update()` silently succeeds while writing nothing. Every caller went through
@@ -26,16 +26,16 @@ export const ABSENT_STATUSES = ['off-campus', 'on-leave', 'offline']
  *
  * `.select()` makes the write honest: if no row came back, insert one.
  */
-export async function writeStaffStatus(staffId, patch) {
-  if (!staffId) return { error: { message: 'No user id' } }
+export async function writeFacultyStatus(facultyId, patch) {
+  if (!facultyId) return { error: { message: 'No user id' } }
 
   const row = { ...patch, updated_at: new Date().toISOString() }
 
   const { data, error } = await supabase
-    .from('staff_status')
+    .from('faculty_status')
     .update(row)
-    .eq('staff_id', staffId)
-    .select('staff_id')
+    .eq('faculty_id', facultyId)
+    .select('faculty_id')
 
   if (error) return { error }
   if (data && data.length > 0) return { error: null }
@@ -43,8 +43,8 @@ export async function writeStaffStatus(staffId, patch) {
   // No row existed — create it. RLS allows this for your own row, and for
   // anyone if you are an admin.
   const { error: insertError } = await supabase
-    .from('staff_status')
-    .insert({ staff_id: staffId, ...row })
+    .from('faculty_status')
+    .insert({ faculty_id: facultyId, ...row })
 
   return { error: insertError ?? null }
 }

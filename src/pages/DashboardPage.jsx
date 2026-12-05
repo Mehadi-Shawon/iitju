@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useStaffList, useDashboardStats } from '@/hooks/useData'
+import { useFacultyList, useDashboardStats } from '@/hooks/useData'
 import { useAuth } from '@/context/AuthContext'
 import { StatusBadge, Avatar, StatCard, EmptyState, PageHeader, LoadingPage } from '@/components/ui'
 import { formatDistanceToNow } from 'date-fns'
@@ -20,12 +20,12 @@ const FILTERS = [
 
 export default function DashboardPage() {
   const { role } = useAuth()
-  const { staff, loading } = useStaffList()
-  const { stats } = useDashboardStats(staff)
+  const { faculty, loading } = useFacultyList()
+  const { stats } = useDashboardStats(faculty)
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')
 
-  const filtered = staff.filter(s => {
+  const filtered = faculty.filter(s => {
     const matchF = filter === 'all' || s.status === filter
     const matchS = !search || s.full_name.toLowerCase().includes(search.toLowerCase()) || s.department?.toLowerCase().includes(search.toLowerCase())
     return matchF && matchS
@@ -80,7 +80,7 @@ export default function DashboardPage() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map(s => (
-            <StaffCard key={s.id} staff={s} />
+            <FacultyCard key={s.id} faculty={s} />
           ))}
         </div>
       )}
@@ -88,7 +88,7 @@ export default function DashboardPage() {
   )
 }
 
-function StaffCard({ staff: s }) {
+function FacultyCard({ faculty: s }) {
   const timeAgo = s.updated_at
     ? formatDistanceToNow(new Date(s.updated_at), { addSuffix: true })
     : null

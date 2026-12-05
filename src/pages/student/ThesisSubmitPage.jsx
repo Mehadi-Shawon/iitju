@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
-import { useStaffList, useSubmissions, groupSubmissionChains, useNotifications, MAX_SUBMISSION_BYTES } from '@/hooks/useData'
+import { useFacultyList, useSubmissions, groupSubmissionChains, useNotifications, MAX_SUBMISSION_BYTES } from '@/hooks/useData'
 import { PageHeader, LoadingPage, EmptyState, formatBytes } from '@/components/ui'
 import { format, formatDistanceToNow } from 'date-fns'
 import toast from 'react-hot-toast'
@@ -16,10 +16,10 @@ const DOC_TYPES = [
   { value: 'project', label: 'Project Report', icon: 'folder_open' },
 ]
 
-const EMPTY_FORM = { title: '', doc_type: 'thesis', abstract: '', staff_id: '' }
+const EMPTY_FORM = { title: '', doc_type: 'thesis', abstract: '', faculty_id: '' }
 
 export default function ThesisSubmitPage() {
-  const { staff, loading: staffLoading } = useStaffList()
+  const { faculty, loading: facultyLoading } = useFacultyList()
   const { submissions, loading, submitWork, getFileUrl } = useSubmissions()
   const { markReadByType } = useNotifications()
   const [tab, setTab] = useState('new')
@@ -64,7 +64,7 @@ export default function ThesisSubmitPage() {
       title: latest.title,
       doc_type: latest.doc_type,
       abstract: latest.abstract ?? '',
-      staff_id: latest.staff_id,
+      faculty_id: latest.faculty_id,
     })
     setFile(null)
     if (fileRef.current) fileRef.current.value = ''
@@ -73,7 +73,7 @@ export default function ThesisSubmitPage() {
 
   async function handleSubmit(e) {
     e.preventDefault()
-    if (!form.staff_id) { toast.error('Please choose the faculty member to submit to'); return }
+    if (!form.faculty_id) { toast.error('Please choose the faculty member to submit to'); return }
     if (!file) { toast.error('Please attach your PDF'); return }
 
     setSubmitting(true)
@@ -95,7 +95,7 @@ export default function ThesisSubmitPage() {
     else window.open(url, '_blank', 'noopener')
   }
 
-  if (staffLoading || loading) return <LoadingPage />
+  if (facultyLoading || loading) return <LoadingPage />
 
   return (
     <div>
@@ -189,13 +189,13 @@ export default function ThesisSubmitPage() {
                 <label className="form-label">Submit To <span className="text-red-500">*</span></label>
                 <select
                   className="form-input"
-                  value={form.staff_id}
-                  onChange={e => setForm(f => ({ ...f, staff_id: e.target.value }))}
+                  value={form.faculty_id}
+                  onChange={e => setForm(f => ({ ...f, faculty_id: e.target.value }))}
                   disabled={!!revisionOf}
                   required
                 >
                   <option value="">Select a faculty member…</option>
-                  {staff.map(s => (
+                  {faculty.map(s => (
                     <option key={s.id} value={s.id}>
                       {s.honorific ? `${s.honorific} ${s.full_name}` : s.full_name}
                       {s.department ? ` — ${s.department}` : ''}
@@ -301,8 +301,8 @@ function SubmissionChainCard({ versions, onOpenFile, onRevise }) {
   const latest = versions[0]
   const cfg = STATUS_CONFIG[latest.status] ?? STATUS_CONFIG.submitted
   const docType = DOC_TYPES.find(t => t.value === latest.doc_type) ?? DOC_TYPES[0]
-  const staffName = latest.staff
-    ? (latest.staff.honorific ? `${latest.staff.honorific} ${latest.staff.full_name}` : latest.staff.full_name)
+  const facultyName = latest.faculty
+    ? (latest.faculty.honorific ? `${latest.faculty.honorific} ${latest.faculty.full_name}` : latest.faculty.full_name)
     : '—'
   // A denied submission can be corrected and sent again as the next version
   const canRevise = latest.status === 'rejected'
@@ -317,7 +317,7 @@ function SubmissionChainCard({ versions, onOpenFile, onRevise }) {
           <div className="min-w-0">
             <div className="font-bold text-sm text-text">{latest.title}</div>
             <div className="text-xs text-text-faint mt-0.5">
-              {docType.label} · v{latest.version} · to {staffName}
+              {docType.label} · v{latest.version} · to {facultyName}
             </div>
           </div>
         </div>

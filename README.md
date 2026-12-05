@@ -7,16 +7,16 @@ thesis/project submission review.
 ## Features by Role
 
 ### 👑 Admin
-- Create staff accounts (email + password)
+- Create faculty accounts (email + password)
 - Create student accounts (student ID login)
 - View all users, edit roles, delete accounts
-- Override any staff status and location
+- Override any faculty status and location
 - **Location QR generator** — create a printable QR for any classroom, lab or office; faculty scan it to check in
 - Full activity log (realtime)
 - Review any student submission (oversight)
 - System settings
 
-### 👤 Staff
+### 👤 Faculty
 - Login with email + password
 - Update own availability from a dedicated **Update Status** page — ten states
   (Available, In Class, In Lab, In Meeting, Busy, On Break, Away, Off Campus,
@@ -35,7 +35,7 @@ thesis/project submission review.
 
 ### 🎓 Student
 - Login with Student ID
-- View real-time staff availability dashboard
+- View real-time faculty availability dashboard
 - Filter by status, search by name or department
 - Request a meeting with a faculty member
 - Submit a thesis or project report as a PDF to a chosen faculty member
@@ -58,7 +58,7 @@ npm install
 ### 2. Set up Supabase
 1. Create a free project at [supabase.com](https://supabase.com)
 2. Go to **SQL Editor** and run the full schema SQL from `src/lib/supabase.js` (it's in the comments at the bottom of the file). It creates the tables, the RLS policies, and the private `submissions` storage bucket. Then apply the files in `supabase/migrations/` — see [Migrations](#migrations) below.
-3. Enable **Realtime** for `staff_status`, `activity_log`, `schedule_requests`, `thesis_submissions`, `announcements`, `class_messages`, `class_files` and `notifications` in the Supabase dashboard (the schema SQL also does this via `ALTER PUBLICATION`)
+3. Enable **Realtime** for `faculty_status`, `activity_log`, `schedule_requests`, `thesis_submissions`, `announcements`, `class_messages`, `class_files` and `notifications` in the Supabase dashboard (the schema SQL also does this via `ALTER PUBLICATION`)
 4. Create a public `avatars` bucket for profile photos (Storage → New bucket → public)
 
 ### 3. Configure environment
@@ -97,13 +97,13 @@ src/
 │   └── useData.js        # All Supabase queries + realtime hooks
 ├── lib/
 │   ├── supabase.js       # Client + full DB schema (SQL in comments)
-│   └── staffStatus.js    # Status values + the verified staff_status writer
+│   └── facultyStatus.js    # Status values + the verified faculty_status writer
 ├── pages/
 │   ├── LoginPage.jsx
 │   ├── DashboardPage.jsx  (all roles)
 │   ├── ClassroomPage.jsx  (faculty + students: chat, work, log)
-│   ├── staff/
-│   │   ├── StaffProfilePage.jsx
+│   ├── faculty/
+│   │   ├── FacultyProfilePage.jsx
 │   │   ├── StatusUpdatePage.jsx     # the ten-state status picker
 │   │   ├── QRCheckInPage.jsx
 │   │   ├── FacultySchedulePage.jsx
@@ -136,7 +136,7 @@ capacitor.config.json     # app id, name, and where the web build lives
 | Table | Purpose |
 |-------|---------|
 | `profiles` | Extends auth.users — stores name, role, department |
-| `staff_status` | One row per staff — status, location, note, timestamp |
+| `faculty_status` | One row per faculty member — status, location, note, timestamp |
 | `activity_log` | Append-only log of all check-ins and status changes |
 | `schedule_requests` | Student meeting requests and the faculty response |
 | `thesis_submissions` | Thesis / project PDFs, one row per version, plus review outcome |
@@ -258,7 +258,7 @@ should read `OK`.
 |------|--------------|-----------|
 | `20260814_thesis_submissions.sql` | Creates `thesis_submissions`, the private `submissions` bucket and their policies. Purely additive. | Yes — the submission pages need it |
 | `20260814b_fix_policy_recursion.sql` | Moves policy lookups into `SECURITY DEFINER` helpers. Without it, reading `thesis_submissions` raises `42P17: infinite recursion`. | Yes |
-| `20260815_widen_staff_status_check.sql` | Widens the `staff_status.status` CHECK from 4 values to all 10, and sets `REPLICA IDENTITY FULL`. Without it, six statuses fail to save. | Yes |
+| `20260815_widen_faculty_status_check.sql` | Widens the `faculty_status.status` CHECK from 4 values to all 10, and sets `REPLICA IDENTITY FULL`. Without it, six statuses fail to save. | Yes |
 | `20260814_fix_profile_role_escalation.sql` | Stops any signed-in user rewriting their own `profiles.role` to `admin`. | Strongly recommended |
 | `20260818_locations.sql` | Creates the `locations` registry so room QR codes can be edited and retired after printing. Purely additive. | Yes - the Location QR page needs it |
 | `20261017_announcements.sql` | Creates `announcements`, `announcement_groups` and `announcement_group_members` with their policies and notification triggers, and adds `notifications.announcement_id`. Purely additive. | Yes - the Announcements and Classrooms pages need it |
@@ -304,7 +304,7 @@ An admin generates a QR for a room on **Location QR**, prints it, and posts it
 inside. Each code encodes a link back into the app:
 
 ```
-https://<your-app>/app/staff/checkin?loc=Class%20Room%20310&st=in-class
+https://<your-app>/app/faculty/checkin?loc=Class%20Room%20310&st=in-class
 ```
 
 A lecturer points their phone camera at it, taps the link, confirms once, and
@@ -335,8 +335,8 @@ but their values cannot be managed centrally.
 
 ## Supabase Realtime
 
-The dashboard automatically updates when any staff member changes their status — no page refresh needed. Subscriptions are set up on:
-- `staff_status` — for the dashboard and staff list
+The dashboard automatically updates when any faculty member changes their status — no page refresh needed. Subscriptions are set up on:
+- `faculty_status` — for the dashboard and faculty list
 - `activity_log` — for the admin activity feed
 
 ---

@@ -30,7 +30,7 @@ export default function ClassroomPage() {
 
 function Classroom({ id }) {
   const { profile, role } = useAuth()
-  const isTeacher = role === 'staff'
+  const isTeacher = role === 'faculty'
   const { group, members, messages, files, loading, missing, setupNeeded, sendMessage, submitWork, getFileUrl } = useClassroom(id)
   const { markReadByType } = useNotifications()
   const [tab, setTab] = useState('chat')
@@ -43,7 +43,7 @@ function Classroom({ id }) {
 
   const chains = useMemo(() => groupSubmissionChains(files), [files])
   const back = isTeacher
-    ? { to: '/app/staff/classrooms', label: 'Classrooms' }
+    ? { to: '/app/faculty/classrooms', label: 'Classrooms' }
     : { to: '/app/student/classes', label: 'My Classes' }
 
   async function openFile(f) {

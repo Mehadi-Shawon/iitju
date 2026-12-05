@@ -115,7 +115,7 @@ export default function ClassroomsPage() {
               key={g.id}
               group={g}
               members={membersOf(g)}
-              onOpen={() => navigate(`/app/staff/classrooms/${g.id}`)}
+              onOpen={() => navigate(`/app/faculty/classrooms/${g.id}`)}
               onEdit={() => openEditor(g)}
               onDelete={() => askDelete(g)}
             />

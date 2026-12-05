@@ -16,7 +16,7 @@ export default function AdminActivityPage() {
 
   // Fetch profile names separately whenever logs change
   useEffect(() => {
-    const ids = [...new Set(logs.map(l => l.staff_id).filter(Boolean))]
+    const ids = [...new Set(logs.map(l => l.faculty_id).filter(Boolean))]
     if (!ids.length) return
     supabase.from('profiles').select('id, full_name').in('id', ids)
       .then(({ data }) => {
@@ -60,8 +60,8 @@ export default function AdminActivityPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <span className="text-xs font-bold text-text">{label}</span>
-                        {profileNames[log.staff_id] && (
-                          <span className="text-xs text-text-muted ml-1.5">· {profileNames[log.staff_id]}</span>
+                        {profileNames[log.faculty_id] && (
+                          <span className="text-xs text-text-muted ml-1.5">· {profileNames[log.faculty_id]}</span>
                         )}
                       </div>
                       <span className="text-[11px] text-text-faint font-mono shrink-0">
@@ -105,7 +105,7 @@ export default function AdminActivityPage() {
                           </div>
                         </td>
                         <td className="px-5 py-3.5">
-                          <div className="text-sm font-semibold text-text">{profileNames[log.staff_id] ?? '—'}</div>
+                          <div className="text-sm font-semibold text-text">{profileNames[log.faculty_id] ?? '—'}</div>
                         </td>
                         <td className="px-5 py-3.5 text-xs text-text-muted max-w-xs truncate">{log.detail}</td>
                         <td className="px-5 py-3.5">

@@ -186,7 +186,7 @@ export default function FacultyAnnouncementsPage() {
             </div>
             <p className={`text-[11px] mt-1.5 leading-relaxed ${hint.warn ? 'text-amber-700' : 'text-text-faint'}`}>{hint.text}</p>
             {groups.length === 0 && (
-              <Link to="/app/staff/classrooms" className="inline-block mt-1 text-xs font-semibold text-primary hover:underline">
+              <Link to="/app/faculty/classrooms" className="inline-block mt-1 text-xs font-semibold text-primary hover:underline">
                 Create a classroom to announce to particular students
               </Link>
             )}

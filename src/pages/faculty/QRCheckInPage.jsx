@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { useSearchParams, NavLink } from 'react-router-dom'
 import { useMyStatus, fetchLocationById, isMissingTable } from '@/hooks/useData'
 import { PageHeader, StatusBadge, LoadingPage, Spinner } from '@/components/ui'
-import { STATUS_VALUES } from '@/lib/staffStatus'
+import { STATUS_VALUES } from '@/lib/facultyStatus'
 import { formatDistanceToNow } from 'date-fns'
 import toast from 'react-hot-toast'
 
@@ -273,7 +273,7 @@ export default function QRCheckInPage() {
                         : <span className="material-symbols-outlined" style={{ fontSize: 16 }}>login</span>}
                 Check in on campus
               </button>
-              <NavLink to="/app/staff/status" className="btn-secondary flex-1">
+              <NavLink to="/app/faculty/status" className="btn-secondary flex-1">
                 <span className="material-symbols-outlined" style={{ fontSize: 16 }}>update</span>
                 Update Status
               </NavLink>

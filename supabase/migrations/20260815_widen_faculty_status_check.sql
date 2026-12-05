@@ -1,8 +1,8 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- FacultyTrack — FIX: staff_status only accepts 4 of the 10 statuses the UI offers
+-- FacultyTrack — FIX: faculty_status only accepts 4 of the 10 statuses the UI offers
 --
 -- THE BUG
---   staff_status.status was created with
+--   faculty_status.status was created with
 --     CHECK (status IN ('available','meeting','away','offline'))
 --   but the app offers ten values. Six of them — in-class, in-lab, on-break,
 --   busy, off-campus, on-leave — are rejected by Postgres with SQLSTATE 23514,
@@ -15,8 +15,8 @@
 --
 -- WHAT ELSE THIS DOES
 --   Sets REPLICA IDENTITY FULL so Supabase Realtime can evaluate RLS on UPDATE
---   events for this table. Without it, staff_status UPDATE events are not
---   reliably delivered, which is why useStaffList() carries an activity_log
+--   events for this table. Without it, faculty_status UPDATE events are not
+--   reliably delivered, which is why useFacultyList() carries an activity_log
 --   fallback subscription (see the comment at src/hooks/useData.js:55).
 --
 -- Safe to re-run. No row is modified and no data is lost — widening a CHECK
@@ -30,7 +30,7 @@
 -- ── 1. Widen the constraint ────────────────────────────────────────────────
 -- Dropped by name first. The name below is the Postgres default for a column
 -- CHECK on this table; the DO block afterwards catches any other name.
-ALTER TABLE public.staff_status DROP CONSTRAINT IF EXISTS staff_status_status_check;
+ALTER TABLE public.faculty_status DROP CONSTRAINT IF EXISTS faculty_status_status_check;
 
 -- Belt and braces, in case the constraint was created under a different name.
 -- Matched on the COLUMN the constraint actually covers (via conkey), not on the
@@ -42,7 +42,7 @@ BEGIN
   FOR c IN
     SELECT con.conname
     FROM pg_constraint con
-    WHERE con.conrelid = 'public.staff_status'::regclass
+    WHERE con.conrelid = 'public.faculty_status'::regclass
       AND con.contype = 'c'
       AND EXISTS (
         SELECT 1
@@ -52,12 +52,12 @@ BEGIN
         WHERE att.attname = 'status'
       )
   LOOP
-    EXECUTE format('ALTER TABLE public.staff_status DROP CONSTRAINT %I', c.conname);
+    EXECUTE format('ALTER TABLE public.faculty_status DROP CONSTRAINT %I', c.conname);
   END LOOP;
 END $$;
 
-ALTER TABLE public.staff_status
-  ADD CONSTRAINT staff_status_status_check
+ALTER TABLE public.faculty_status
+  ADD CONSTRAINT faculty_status_status_check
   CHECK (status IN (
     'available',
     'in-class',
@@ -73,7 +73,7 @@ ALTER TABLE public.staff_status
 
 
 -- ── 2. Realtime: let UPDATE events pass RLS ────────────────────────────────
-ALTER TABLE public.staff_status REPLICA IDENTITY FULL;
+ALTER TABLE public.faculty_status REPLICA IDENTITY FULL;
 
 
 -- ── 3. Verify ──────────────────────────────────────────────────────────────
@@ -86,13 +86,13 @@ SELECT 'constraint' AS item,
        COALESCE(
          (SELECT pg_get_constraintdef(oid)
           FROM pg_constraint
-          WHERE conrelid = 'public.staff_status'::regclass
-            AND conname = 'staff_status_status_check'),
+          WHERE conrelid = 'public.faculty_status'::regclass
+            AND conname = 'faculty_status_status_check'),
          'NONE — every status will be accepted, which is not intended'
        ) AS result
 UNION ALL
 SELECT 'replica identity',
        CASE relreplident WHEN 'f' THEN 'FULL (ok)' ELSE 'not FULL — realtime UPDATEs may not arrive' END
-FROM pg_class WHERE oid = 'public.staff_status'::regclass
+FROM pg_class WHERE oid = 'public.faculty_status'::regclass
 UNION ALL
-SELECT 'rows currently stored', COUNT(*)::text FROM public.staff_status;
+SELECT 'rows currently stored', COUNT(*)::text FROM public.faculty_status;

@@ -96,7 +96,7 @@ CREATE POLICY "class_messages_insert" ON public.class_messages
   WITH CHECK (
     sender_id = auth.uid()
     AND (
-      (public.owns_announcement_group(group_id, auth.uid()) AND public.has_role(auth.uid(), 'staff'))
+      (public.owns_announcement_group(group_id, auth.uid()) AND public.has_role(auth.uid(), 'faculty'))
       OR public.in_announcement_group(group_id, auth.uid())
     )
   );
@@ -305,7 +305,7 @@ CREATE POLICY "class_objects_delete" ON storage.objects
   FOR DELETE TO authenticated
   USING (
     bucket_id = 'class-files'
-    AND public.has_role(auth.uid(), 'staff')
+    AND public.has_role(auth.uid(), 'faculty')
     AND public.owns_class_folder(name, auth.uid())
   );
 

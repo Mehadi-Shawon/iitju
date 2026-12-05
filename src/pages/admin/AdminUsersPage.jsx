@@ -5,14 +5,14 @@ import { StatusBadge, Avatar, PageHeader, Modal, LoadingPage, EmptyState, Spinne
 import { formatDistanceToNow } from 'date-fns'
 import toast from 'react-hot-toast'
 
-const ROLE_TABS = ['all', 'staff', 'student', 'admin']
-const ROLE_LABELS = { all: 'All', staff: 'Faculty', student: 'Student', admin: 'Admin' }
+const ROLE_TABS = ['all', 'faculty', 'student', 'admin']
+const ROLE_LABELS = { all: 'All', faculty: 'Faculty', student: 'Student', admin: 'Admin' }
 
 export default function AdminUsersPage() {
-  const { users, loading, createStaffUser, createStudentUser, deleteUser, overrideStaffStatus, updateUserRole, updateHonorific, updateUserName, resetUserPassword } = useAdminUsers()
+  const { users, loading, createFacultyUser, createStudentUser, deleteUser, overrideFacultyStatus, updateUserRole, updateHonorific, updateUserName, resetUserPassword } = useAdminUsers()
   const [roleTab, setRoleTab] = useState('all')
   const [search, setSearch] = useState('')
-  const [modalOpen, setModalOpen] = useState(null) // 'staff' | 'student' | 'edit' | 'delete'
+  const [modalOpen, setModalOpen] = useState(null) // 'faculty' | 'student' | 'edit' | 'delete'
   const [selected, setSelected] = useState(null)
 
   const filtered = users.filter(u => {
@@ -37,7 +37,7 @@ export default function AdminUsersPage() {
               <span className="hidden sm:inline">Add Student</span>
               <span className="sm:hidden">Student</span>
             </button>
-            <button className="btn-primary text-xs" onClick={() => setModalOpen('staff')}>
+            <button className="btn-primary text-xs" onClick={() => setModalOpen('faculty')}>
               <span className="material-symbols-outlined" style={{ fontSize: 16 }}>person_add</span>
               <span className="hidden sm:inline">Add Faculty</span>
               <span className="sm:hidden">Faculty</span>
@@ -67,7 +67,7 @@ export default function AdminUsersPage() {
       <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4 sm:mb-5">
         {[
           { label: 'Total', value: users.length },
-          { label: 'Faculty', value: users.filter(u => u.role === 'staff').length },
+          { label: 'Faculty', value: users.filter(u => u.role === 'faculty').length },
           { label: 'Students', value: users.filter(u => u.role === 'student').length },
         ].map(s => (
           <div key={s.label} className="card p-3 sm:p-4 text-center">
@@ -85,7 +85,7 @@ export default function AdminUsersPage() {
           {/* ── Mobile cards (< md) ── */}
           <div className="md:hidden space-y-2">
             {filtered.map(u => {
-              const st = u.staff_status?.[0]
+              const st = u.faculty_status?.[0]
               return (
                 <div key={u.id} className="card p-4 flex items-start gap-3">
                   <Avatar name={u.full_name} src={u.avatar_url} size="sm" className="shrink-0 mt-0.5" />
@@ -108,7 +108,7 @@ export default function AdminUsersPage() {
                     </div>
                     <div className="flex items-center gap-2 mt-2 flex-wrap">
                       <RoleBadge role={u.role} />
-                      {u.role === 'staff' && <StatusBadge status={st?.status ?? 'offline'} />}
+                      {u.role === 'faculty' && <StatusBadge status={st?.status ?? 'offline'} />}
                       {st?.location && (
                         <span className="text-[11px] text-text-muted flex items-center gap-1">
                           <span className="material-symbols-outlined" style={{ fontSize: 12 }}>location_on</span>
@@ -140,7 +140,7 @@ export default function AdminUsersPage() {
                 </thead>
                 <tbody>
                   {filtered.map(u => {
-                    const st = u.staff_status?.[0]
+                    const st = u.faculty_status?.[0]
                     return (
                       <tr key={u.id} className="border-b border-border-light last:border-0 hover:bg-surface transition-colors group">
                         <td className="px-5 py-3.5">
@@ -156,7 +156,7 @@ export default function AdminUsersPage() {
                         </td>
                         <td className="px-5 py-3.5"><RoleBadge role={u.role} /></td>
                         <td className="px-5 py-3.5">
-                          {u.role === 'staff' ? <StatusBadge status={st?.status ?? 'offline'} /> : <span className="text-xs text-text-faint">—</span>}
+                          {u.role === 'faculty' ? <StatusBadge status={st?.status ?? 'offline'} /> : <span className="text-xs text-text-faint">—</span>}
                         </td>
                         <td className="px-5 py-3.5 text-xs text-text-muted">{st?.location || '—'}</td>
                         <td className="px-5 py-3.5 text-xs text-text-faint font-mono">
@@ -183,23 +183,23 @@ export default function AdminUsersPage() {
       )}
 
       {/* Modals */}
-      <CreateStaffModal open={modalOpen === 'staff'} onClose={closeModal} onCreate={createStaffUser} />
+      <CreateFacultyModal open={modalOpen === 'faculty'} onClose={closeModal} onCreate={createFacultyUser} />
       <CreateStudentModal open={modalOpen === 'student'} onClose={closeModal} onCreate={createStudentUser} />
-      {selected && <EditUserModal open={modalOpen === 'edit'} onClose={closeModal} user={selected} onOverride={overrideStaffStatus} onRoleChange={updateUserRole} onHonoricChange={updateHonorific} onNameChange={updateUserName} onPasswordReset={resetUserPassword} />}
+      {selected && <EditUserModal open={modalOpen === 'edit'} onClose={closeModal} user={selected} onOverride={overrideFacultyStatus} onRoleChange={updateUserRole} onHonoricChange={updateHonorific} onNameChange={updateUserName} onPasswordReset={resetUserPassword} />}
       {selected && <DeleteUserModal open={modalOpen === 'delete'} onClose={closeModal} user={selected} onDelete={deleteUser} />}
     </div>
   )
 }
 
 function RoleBadge({ role }) {
-  const styles = { admin: 'bg-primary-light text-primary', staff: 'bg-green-100 text-green-700', student: 'bg-amber-100 text-amber-700' }
-  const labels = { admin: 'Admin', staff: 'Faculty', student: 'Student' }
+  const styles = { admin: 'bg-primary-light text-primary', faculty: 'bg-green-100 text-green-700', student: 'bg-amber-100 text-amber-700' }
+  const labels = { admin: 'Admin', faculty: 'Faculty', student: 'Student' }
   return <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wide ${styles[role] ?? ''}`}>{labels[role] ?? role}</span>
 }
 
 const HONORIFICS = ['Prof.', 'Assoc. Prof.', 'Asst. Prof.', 'Dr.', 'Lecturer', 'Director', 'Chairman', 'Mr.', 'Ms.', 'Mrs.']
 
-function CreateStaffModal({ open, onClose, onCreate }) {
+function CreateFacultyModal({ open, onClose, onCreate }) {
   const [form, setForm] = useState({ full_name: '', email: '', department: '', password: '', honorific: '' })
   const [photo, setPhoto] = useState(null)
   const [preview, setPreview] = useState(null)
@@ -331,8 +331,8 @@ function CreateStudentModal({ open, onClose, onCreate }) {
 }
 
 function EditUserModal({ open, onClose, user, onOverride, onRoleChange, onHonoricChange, onNameChange, onPasswordReset }) {
-  const [status, setStatus] = useState(user.staff_status?.[0]?.status ?? 'offline')
-  const [location, setLocation] = useState(user.staff_status?.[0]?.location ?? '')
+  const [status, setStatus] = useState(user.faculty_status?.[0]?.status ?? 'offline')
+  const [location, setLocation] = useState(user.faculty_status?.[0]?.location ?? '')
   const [role, setRole] = useState(user.role)
   const [honorific, setHonorific] = useState(user.honorific ?? '')
   const [fullName, setFullName] = useState(user.full_name ?? '')
@@ -362,9 +362,9 @@ function EditUserModal({ open, onClose, user, onOverride, onRoleChange, onHonori
     if (fullName.trim() !== user.full_name) steps.push(['Name', await onNameChange(user.id, fullName.trim())])
     if (user.role !== role)                 steps.push(['Role', await onRoleChange(user.id, role)])
     if (user.honorific !== honorific)       steps.push(['Title', await onHonoricChange(user.id, honorific)])
-    // `role` (the new value), not `user.role` — a student promoted to staff in
+    // `role` (the new value), not `user.role` — a student promoted to faculty in
     // this same save must get their status written too
-    if (role === 'staff')                   steps.push(['Status', await onOverride(user.id, status, location)])
+    if (role === 'faculty')                   steps.push(['Status', await onOverride(user.id, status, location)])
     if (newPassword)                        steps.push(['Password', await onPasswordReset(user.id, newPassword)])
 
     // Upload new photo if selected
@@ -434,7 +434,7 @@ function EditUserModal({ open, onClose, user, onOverride, onRoleChange, onHonori
             <label className="form-label">Role</label>
             <div className="relative">
               <select className="form-select pr-8" value={role} onChange={e => setRole(e.target.value)}>
-                <option value="staff">Faculty</option>
+                <option value="faculty">Faculty</option>
                 <option value="student">Student</option>
                 <option value="admin">Admin</option>
               </select>
@@ -442,7 +442,7 @@ function EditUserModal({ open, onClose, user, onOverride, onRoleChange, onHonori
             </div>
           </div>
         </div>
-        {user.role === 'staff' && (
+        {user.role === 'faculty' && (
           <>
             <div>
               <label className="form-label">Override Status</label>
@@ -473,7 +473,7 @@ function EditUserModal({ open, onClose, user, onOverride, onRoleChange, onHonori
           </>
         )}
         {/* Password reset — only for non-faculty users */}
-        {user.role !== 'staff' && (
+        {user.role !== 'faculty' && (
           <div>
             <label className="form-label">New Password <span className="text-text-faint font-normal">(leave blank to keep current)</span></label>
             <input

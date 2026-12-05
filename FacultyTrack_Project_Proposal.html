@@ -760,7 +760,7 @@
   <div class="section">
     <div class="section-number">Section 01</div>
     <div class="section-title">Introduction</div>
-    <p>Modern university campuses face a persistent challenge: students and administrative staff have no reliable way to know whether a faculty member is available, where they are located, or when they can be approached. Traditional notice boards, phone calls, and manual room visits are inefficient and time-consuming.</p>
+    <p>Modern university campuses face a persistent challenge: students and administrators have no reliable way to know whether a faculty member is available, where they are located, or when they can be approached. Traditional notice boards, phone calls, and manual room visits are inefficient and time-consuming.</p>
     <p><strong>FacultyTrack</strong> addresses this problem by providing a centralized, real-time digital platform that tracks faculty availability, enables students to request meeting schedules, and allows faculty to manage their own presence status — all accessible from any device through a web browser, with no installation required.</p>
   </div>
 
@@ -784,7 +784,7 @@
       <div class="feature-card">
         <div class="feature-card-icon">📋</div>
         <div class="feature-card-title">No Centralized Dashboard</div>
-        <p class="feature-card-desc">Administrative staff lack a single view to monitor faculty presence across the entire campus.</p>
+        <p class="feature-card-desc">Administrators lack a single view to monitor faculty presence across the entire campus.</p>
       </div>
       <div class="feature-card">
         <div class="feature-card-icon">📩</div>
@@ -893,7 +893,7 @@
     <div class="section-title">System Features</div>
 
     <div class="section-title-sm">5.1 &nbsp;Faculty Directory</div>
-    <p>A real-time grid dashboard displaying all faculty members with live status, location, and last-seen timestamps. Students and staff can search by name or department and filter by any status value. A statistics panel shows on-campus percentage, available count, and occupancy breakdown at a glance.</p>
+    <p>A real-time grid dashboard displaying all faculty members with live status, location, and last-seen timestamps. Students and faculty can search by name or department and filter by any status value. A statistics panel shows on-campus percentage, available count, and occupancy breakdown at a glance.</p>
 
     <div class="section-title-sm">5.2 &nbsp;Real-Time Status Updates</div>
     <p>Faculty can update their own status, location, and note instantly. Status options include: <strong>Available, In Meeting, In Class, In Lab, On Break, Busy, Away, Off Campus, On Leave,</strong> and <strong>Offline</strong>. Updates are reflected across all connected clients within milliseconds via WebSocket subscriptions, with every change logged in the activity audit trail.</p>
@@ -1050,7 +1050,7 @@
 <span class="hl">│</span>  <span class="grn">React 18 + Vite (JavaScript / JSX)</span>                    <span class="hl">│</span>
 <span class="hl">│</span>                                                         <span class="hl">│</span>
 <span class="hl">│</span>  <span class="yel">Pages</span>           <span class="yel">Components</span>        <span class="yel">Data Hooks</span>           <span class="hl">│</span>
-<span class="hl">│</span>  Dashboard       AppLayout          useStaffList()       <span class="hl">│</span>
+<span class="hl">│</span>  Dashboard       AppLayout          useFacultyList()       <span class="hl">│</span>
 <span class="hl">│</span>  SchedulePage    NotifBell          useScheduleReqs()    <span class="hl">│</span>
 <span class="hl">│</span>  AdminPanel      Sidebar            useNotifications()   <span class="hl">│</span>
 <span class="hl">│</span>                                     useMyStatus()        <span class="hl">│</span>
@@ -1069,7 +1069,7 @@
 <span class="hl">│</span>                                                         <span class="hl">│</span>
 <span class="hl">│</span>  <span class="yel">PostgreSQL Database</span>                                    <span class="hl">│</span>
 <span class="hl">│</span>  ┌─────────────┬────────────────┬────────────────────┐  <span class="hl">│</span>
-<span class="hl">│</span>  │  profiles   │  staff_status  │   activity_log     │  <span class="hl">│</span>
+<span class="hl">│</span>  │  profiles   │  faculty_status  │   activity_log     │  <span class="hl">│</span>
 <span class="hl">│</span>  ├─────────────┴────────────────┴────────────────────┤  <span class="hl">│</span>
 <span class="hl">│</span>  │  schedule_requests  │  notifications              │  <span class="hl">│</span>
 <span class="hl">│</span>  └─────────────────────┴─────────────────────────────┘  <span class="hl">│</span>
@@ -1124,7 +1124,7 @@
           <tr><td>id</td><td><span class="schema-col">UUID</span></td><td>Primary key, linked to auth.users</td></tr>
           <tr><td>full_name</td><td><span class="schema-col">TEXT</span></td><td>User's full name</td></tr>
           <tr><td>email</td><td><span class="schema-col">TEXT</span></td><td>Email address</td></tr>
-          <tr><td>role</td><td><span class="schema-col">TEXT</span></td><td>admin · staff · student</td></tr>
+          <tr><td>role</td><td><span class="schema-col">TEXT</span></td><td>admin · faculty · student</td></tr>
           <tr><td>honorific</td><td><span class="schema-col">TEXT</span></td><td>e.g. Dr., Prof., Mr.</td></tr>
           <tr><td>department</td><td><span class="schema-col">TEXT</span></td><td>Academic department</td></tr>
           <tr><td>student_id</td><td><span class="schema-col">TEXT</span></td><td>Student ID (students only)</td></tr>
@@ -1133,12 +1133,12 @@
       </table>
     </div>
 
-    <div class="section-title-sm">staff_status</div>
+    <div class="section-title-sm">faculty_status</div>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Column</th><th>Type</th><th>Description</th></tr></thead>
         <tbody>
-          <tr><td>staff_id</td><td><span class="schema-col">UUID → profiles</span></td><td>Foreign key to faculty profile</td></tr>
+          <tr><td>faculty_id</td><td><span class="schema-col">UUID → profiles</span></td><td>Foreign key to faculty profile</td></tr>
           <tr><td>status</td><td><span class="schema-col">TEXT</span></td><td>Current presence status value</td></tr>
           <tr><td>location</td><td><span class="schema-col">TEXT</span></td><td>Current room or campus area</td></tr>
           <tr><td>note</td><td><span class="schema-col">TEXT</span></td><td>Optional contextual note</td></tr>
@@ -1153,13 +1153,13 @@
         <thead><tr><th>Column</th><th>Type</th><th>Description</th></tr></thead>
         <tbody>
           <tr><td>student_id</td><td><span class="schema-col">UUID → profiles</span></td><td>Requesting student</td></tr>
-          <tr><td>staff_id</td><td><span class="schema-col">UUID → profiles</span></td><td>Target faculty member</td></tr>
+          <tr><td>faculty_id</td><td><span class="schema-col">UUID → profiles</span></td><td>Target faculty member</td></tr>
           <tr><td>subject</td><td><span class="schema-col">TEXT</span></td><td>Meeting subject/title</td></tr>
           <tr><td>preferred_date</td><td><span class="schema-col">DATE</span></td><td>Requested meeting date</td></tr>
           <tr><td>preferred_time</td><td><span class="schema-col">TIME</span></td><td>Requested meeting time</td></tr>
           <tr><td>duration_mins</td><td><span class="schema-col">INT</span></td><td>Duration: 15 / 30 / 45 / 60</td></tr>
           <tr><td>status</td><td><span class="schema-col">TEXT</span></td><td>pending · accepted · declined · cancelled</td></tr>
-          <tr><td>staff_note</td><td><span class="schema-col">TEXT</span></td><td>Faculty's response note</td></tr>
+          <tr><td>faculty_note</td><td><span class="schema-col">TEXT</span></td><td>Faculty's response note</td></tr>
         </tbody>
       </table>
     </div>
@@ -1188,7 +1188,7 @@
         <thead><tr><th>Column</th><th>Type</th><th>Description</th></tr></thead>
         <tbody>
           <tr><td>student_id</td><td><span class="schema-col">UUID → profiles</span></td><td>Submitting student</td></tr>
-          <tr><td>staff_id</td><td><span class="schema-col">UUID → profiles</span></td><td>Reviewing faculty member</td></tr>
+          <tr><td>faculty_id</td><td><span class="schema-col">UUID → profiles</span></td><td>Reviewing faculty member</td></tr>
           <tr><td>title</td><td><span class="schema-col">TEXT</span></td><td>Title of the thesis or project</td></tr>
           <tr><td>doc_type</td><td><span class="schema-col">TEXT</span></td><td>thesis · project</td></tr>
           <tr><td>abstract</td><td><span class="schema-col">TEXT</span></td><td>Abstract or note for the reviewer</td></tr>
@@ -1254,7 +1254,7 @@
         <div class="flow-left"><div class="flow-num">2</div><div class="flow-line"></div></div>
         <div class="flow-content">
           <div class="flow-content-title">QR code displayed</div>
-          <p class="flow-content-desc">Their unique QR code (containing staff ID and name) is displayed on screen.</p>
+          <p class="flow-content-desc">Their unique QR code (containing faculty ID and name) is displayed on screen.</p>
         </div>
       </div>
       <div class="flow-item">
@@ -1408,7 +1408,7 @@
         <thead><tr><th>Layer</th><th>Mechanism</th><th>What it protects</th></tr></thead>
         <tbody>
           <tr><td>Authentication</td><td>Supabase Auth · JWT tokens</td><td>All routes require a valid session. Unauthenticated users are redirected to login.</td></tr>
-          <tr><td>Route Guards</td><td>RequireAuth HOC with role check</td><td>Admin-only and staff-only pages redirect unauthorized users to dashboard.</td></tr>
+          <tr><td>Route Guards</td><td>RequireAuth HOC with role check</td><td>Admin-only and faculty-only pages redirect unauthorized users to dashboard.</td></tr>
           <tr><td>Database RLS</td><td>PostgreSQL Row-Level Security</td><td>Every table has policies — users can only read/write rows they are authorized for.</td></tr>
           <tr><td>Student Insert Control</td><td>RLS WITH CHECK clause</td><td>Students can only insert schedule requests and submissions where student_id matches their own UID.</td></tr>
           <tr><td>Review Integrity</td><td>RLS UPDATE policy excludes students</td><td>Only the assigned faculty member (or an admin) can change a submission's status or feedback — a student cannot approve or reopen their own work.</td></tr>
@@ -1536,7 +1536,7 @@
           <tr><td>Backend Platform</td><td>Supabase (PostgreSQL + Auth + Realtime + Storage)</td></tr>
           <tr><td>Deployment</td><td>Vercel (frontend) · Supabase Cloud (backend)</td></tr>
           <tr><td>Repository</td><td>github.com/Mehadi-Shawon/iitju</td></tr>
-          <tr><td>Database Tables</td><td>6 (profiles, staff_status, activity_log, schedule_requests, thesis_submissions, notifications)</td></tr>
+          <tr><td>Database Tables</td><td>6 (profiles, faculty_status, activity_log, schedule_requests, thesis_submissions, notifications)</td></tr>
           <tr><td>Storage Buckets</td><td>2 (avatars — public · submissions — private, signed-URL access only)</td></tr>
           <tr><td>User Roles</td><td>Admin, Faculty, Student</td></tr>
           <tr><td>Year</td><td>2026</td></tr>

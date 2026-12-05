@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useStaffList, useScheduleRequests, useNotifications } from '@/hooks/useData'
+import { useFacultyList, useScheduleRequests, useNotifications } from '@/hooks/useData'
 import { Avatar, StatusBadge, PageHeader, LoadingPage, EmptyState, usePresence } from '@/components/ui'
 import { format, formatDistanceToNow } from 'date-fns'
 import toast from 'react-hot-toast'
@@ -21,7 +21,7 @@ const DURATIONS = [
 const TODAY = new Date().toISOString().split('T')[0]
 
 export default function ScheduleRequestPage() {
-  const { staff, loading: staffLoading } = useStaffList()
+  const { faculty, loading: facultyLoading } = useFacultyList()
   const { requests, loading: reqLoading, submitRequest, cancelRequest } = useScheduleRequests()
   const { markReadByType } = useNotifications()
 
@@ -42,7 +42,7 @@ export default function ScheduleRequestPage() {
   if (selected) lastSelected.current = selected
   const sheetFaculty = selected ?? lastSelected.current
 
-  const filtered = staff.filter(s =>
+  const filtered = faculty.filter(s =>
     !search ||
     s.full_name.toLowerCase().includes(search.toLowerCase()) ||
     s.department?.toLowerCase().includes(search.toLowerCase())
@@ -52,7 +52,7 @@ export default function ScheduleRequestPage() {
     e.preventDefault()
     if (!selected) return
     setSubmitting(true)
-    const { error } = await submitRequest({ staff_id: selected.id, ...form })
+    const { error } = await submitRequest({ faculty_id: selected.id, ...form })
     setSubmitting(false)
     if (error) {
       toast.error(error.message || 'Failed to submit request')
@@ -70,7 +70,7 @@ export default function ScheduleRequestPage() {
     else toast.success('Request cancelled')
   }
 
-  if (staffLoading || reqLoading) return <LoadingPage />
+  if (facultyLoading || reqLoading) return <LoadingPage />
 
   const pendingCount = requests.filter(r => r.status === 'pending').length
 
@@ -320,18 +320,18 @@ function RequestForm({ form, setForm, submitting, onSubmit, onClear }) {
 
 function StudentRequestCard({ request: req, onCancel }) {
   const cfg = STATUS_CONFIG[req.status] ?? STATUS_CONFIG.pending
-  const staffName = req.staff
-    ? (req.staff.honorific ? `${req.staff.honorific} ${req.staff.full_name}` : req.staff.full_name)
+  const facultyName = req.faculty
+    ? (req.faculty.honorific ? `${req.faculty.honorific} ${req.faculty.full_name}` : req.faculty.full_name)
     : '—'
 
   return (
     <div className="card p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex items-center gap-3">
-          <Avatar name={req.staff?.full_name} src={req.staff?.avatar_url} size="sm" />
+          <Avatar name={req.faculty?.full_name} src={req.faculty?.avatar_url} size="sm" />
           <div>
-            <div className="font-bold text-sm text-text">{staffName}</div>
-            <div className="text-xs text-text-faint">{req.staff?.department ?? '—'}</div>
+            <div className="font-bold text-sm text-text">{facultyName}</div>
+            <div className="text-xs text-text-faint">{req.faculty?.department ?? '—'}</div>
           </div>
         </div>
         <span className={`text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap ${cfg.color}`}>
@@ -361,9 +361,9 @@ function StudentRequestCard({ request: req, onCancel }) {
         </span>
       </div>
 
-      {req.staff_note && (
+      {req.faculty_note && (
         <div className={`text-xs rounded-lg px-2.5 py-1.5 mb-3 ${req.status === 'accepted' ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-700'}`}>
-          <span className="font-semibold">Faculty note: </span>{req.staff_note}
+          <span className="font-semibold">Faculty note: </span>{req.faculty_note}
         </div>
       )}
 

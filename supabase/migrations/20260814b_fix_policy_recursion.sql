@@ -55,7 +55,7 @@ SET search_path = public
 AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.thesis_submissions s
-    WHERE s.file_path = object_name AND s.staff_id = uid
+    WHERE s.file_path = object_name AND s.faculty_id = uid
   );
 $$;
 
@@ -72,7 +72,7 @@ CREATE POLICY "submissions_select" ON public.thesis_submissions
   FOR SELECT TO authenticated
   USING (
     student_id = auth.uid()
-    OR staff_id = auth.uid()
+    OR faculty_id = auth.uid()
     OR public.has_role(auth.uid(), 'admin')
   );
 
@@ -86,8 +86,8 @@ CREATE POLICY "submissions_insert" ON public.thesis_submissions
     AND public.has_role(auth.uid(), 'student')
 
     -- The reviewer must be real faculty, and never the submitter.
-    AND staff_id <> auth.uid()
-    AND public.has_role(staff_id, 'staff')
+    AND faculty_id <> auth.uid()
+    AND public.has_role(faculty_id, 'faculty')
 
     -- A new submission always starts unreviewed. The review-outcome columns
     -- belong to the reviewer, not the submitter.
@@ -102,11 +102,11 @@ CREATE POLICY "submissions_update" ON public.thesis_submissions
   FOR UPDATE TO authenticated
   USING (
     public.has_role(auth.uid(), 'admin')
-    OR (staff_id = auth.uid() AND public.has_role(auth.uid(), 'staff'))
+    OR (faculty_id = auth.uid() AND public.has_role(auth.uid(), 'faculty'))
   )
   WITH CHECK (
     public.has_role(auth.uid(), 'admin')
-    OR (staff_id = auth.uid() AND public.has_role(auth.uid(), 'staff'))
+    OR (faculty_id = auth.uid() AND public.has_role(auth.uid(), 'faculty'))
   );
 
 DROP POLICY IF EXISTS "submissions_delete" ON public.thesis_submissions;

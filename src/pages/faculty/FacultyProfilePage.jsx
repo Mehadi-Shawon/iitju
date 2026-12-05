@@ -15,7 +15,7 @@ const ACTION_ICONS = {
   default:       { icon: 'info',            color: 'text-text-faint bg-surface-low' },
 }
 
-export default function StaffProfilePage() {
+export default function FacultyProfilePage() {
   const { profile, refreshProfile } = useAuth()
   const { status, loading } = useMyStatus()
   const { logs } = useActivityLog(profile?.id)
@@ -149,7 +149,7 @@ export default function StaffProfilePage() {
 
           {/* Current status, with the one action that changes it */}
           <NavLink
-            to="/app/staff/status"
+            to="/app/faculty/status"
             className="flex sm:flex-col sm:items-end items-center justify-between gap-2 shrink-0 sm:text-right group"
           >
             <div>
@@ -212,7 +212,7 @@ export default function StaffProfilePage() {
             <div className="mt-6 pt-5 border-t border-border-light">
               <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-4">
                 <ReadOnlyField label="Department" value={profile?.department ?? '—'} />
-                <ReadOnlyField label="Role" value={profile?.role === 'staff' ? 'Faculty' : profile?.role} />
+                <ReadOnlyField label="Role" value={profile?.role === 'faculty' ? 'Faculty' : profile?.role} />
                 <ReadOnlyField label="Faculty ID" value={profile?.id?.slice(0, 8).toUpperCase()} mono />
                 <ReadOnlyField
                   label="Status updated"
@@ -268,7 +268,7 @@ export default function StaffProfilePage() {
               Scan the FacultyTrack code posted in any classroom, lab or office.
               Your status and location update together, in one tap.
             </p>
-            <NavLink to="/app/staff/checkin" className="btn-secondary w-full mt-4">
+            <NavLink to="/app/faculty/checkin" className="btn-secondary w-full mt-4">
               <span className="material-symbols-outlined" style={{ fontSize: 16 }}>qr_code_scanner</span>
               How it works
             </NavLink>

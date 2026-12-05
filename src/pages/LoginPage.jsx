@@ -13,13 +13,13 @@ export default function LoginPage() {
   // Set by RequireAuth when a protected URL was opened while signed out
   const redirectTo = location.state?.from || '/app/dashboard'
 
-  const [tab, setTab] = useState('staff')
+  const [tab, setTab] = useState('faculty')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [studentId, setStudentId] = useState('')
   const [loading, setLoading] = useState(false)
 
-  async function handleStaffLogin(e) {
+  async function handleFacultyLogin(e) {
     e.preventDefault()
     setLoading(true)
     const { error } = await signIn({ email, password })
@@ -82,7 +82,7 @@ export default function LoginPage() {
 
             {/* Tab switcher */}
             <div className="flex bg-white/10 rounded-xl p-1 gap-1 mb-6">
-              {[{ id: 'staff', label: 'Faculty / Admin' }, { id: 'student', label: 'Student' }].map(t => (
+              {[{ id: 'faculty', label: 'Faculty / Admin' }, { id: 'student', label: 'Student' }].map(t => (
                 <button
                   key={t.id}
                   onClick={() => setTab(t.id)}
@@ -97,8 +97,8 @@ export default function LoginPage() {
             </div>
 
             {/* Faculty / Admin login */}
-            {tab === 'staff' && (
-              <form onSubmit={handleStaffLogin} className="space-y-4">
+            {tab === 'faculty' && (
+              <form onSubmit={handleFacultyLogin} className="space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-white/90 mb-1.5 tracking-wide uppercase">
                     Email Address
